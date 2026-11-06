@@ -2,26 +2,22 @@ import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
 import { sound } from "../utils/audio";
 import AddQuestModal from "../components/common/AddQuestModal";
+import TaskSquareCard from "../components/common/TaskSquareCard";
 import {
   Activity,
   Droplet,
   Moon,
-  Flame,
   Dumbbell,
-  CheckCircle2,
   Plus,
-  Camera,
-  Check,
 } from "lucide-react";
 
 export default function Physical() {
-  const { userTasks, toggleTask, openScannerForTask, currentUser, awardXp } = useApp();
+  const { userTasks, currentUser, awardXp } = useApp();
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
   const [waterCups, setWaterCups] = useState(6); // 8 cups target
   const [pushupCount, setPushupCount] = useState(75);
 
   const physicalTasks = userTasks.filter((t) => t.sphereId === "physical");
-  const todayStr = new Date().toLocaleDateString("en-CA");
 
   const addCup = () => {
     if (waterCups < 10) {
@@ -135,64 +131,10 @@ export default function Physical() {
           <span style={styles.questCountPill}>{physicalTasks.length} Quests Active</span>
         </div>
 
-        <div style={styles.questList}>
-          {physicalTasks.map((task) => {
-            const isCompleted =
-              task.status === "completed" ||
-              (task.completionDates && task.completionDates.includes(todayStr));
-
-            return (
-              <div
-                key={task.id}
-                style={{
-                  ...styles.questCard,
-                  ...(isCompleted ? styles.questCardCompleted : {}),
-                }}
-              >
-                <button
-                  style={{
-                    ...styles.checkBtn,
-                    ...(isCompleted ? styles.checkBtnCompleted : {}),
-                  }}
-                  onClick={() => toggleTask(task.id)}
-                >
-                  {isCompleted && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                </button>
-
-                <div style={styles.questBody}>
-                  <div style={styles.metaRow}>
-                    <span style={styles.durationTag}>{task.duration || "30 min"}</span>
-                    <span style={styles.xpTag}>+{task.xp || 25} XP</span>
-                    {task.priority === "high" && (
-                      <span style={styles.priorityTag}>High Intensity</span>
-                    )}
-                  </div>
-                  <h3
-                    style={{
-                      ...styles.questTitle,
-                      ...(isCompleted ? styles.questTitleCompleted : {}),
-                    }}
-                    onClick={() => toggleTask(task.id)}
-                  >
-                    {task.title}
-                  </h3>
-                  {task.description && (
-                    <p style={styles.questDesc}>{task.description}</p>
-                  )}
-                </div>
-
-                {task.requiresProof && !isCompleted && (
-                  <button
-                    style={styles.scanProofBtn}
-                    onClick={() => openScannerForTask(task)}
-                  >
-                    <Camera size={14} />
-                    <span>AI Proof</span>
-                  </button>
-                )}
-              </div>
-            );
-          })}
+        <div style={styles.taskGrid}>
+          {physicalTasks.map((task) => (
+            <TaskSquareCard key={task.id} task={task} />
+          ))}
         </div>
       </div>
 
@@ -395,92 +337,9 @@ const styles = {
     borderRadius: "9999px",
     fontWeight: 700,
   },
-  questList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-  },
-  questCard: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "14px",
-    padding: "16px",
-    borderRadius: "16px",
-    background: "rgba(11, 15, 25, 0.75)",
-    border: "1px solid rgba(255, 255, 255, 0.07)",
-    borderLeft: "4px solid #ef4444",
-    transition: "all 0.2s ease",
-  },
-  questCardCompleted: {
-    opacity: 0.6,
-  },
-  checkBtn: {
-    width: "24px",
-    height: "24px",
-    borderRadius: "50%",
-    border: "2px solid rgba(255, 255, 255, 0.3)",
-    background: "transparent",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    flexShrink: 0,
-    marginTop: "2px",
-  },
-  checkBtnCompleted: {
-    backgroundColor: "#ef4444",
-    borderColor: "#ef4444",
-  },
-  questBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  metaRow: {
-    display: "flex",
-    gap: "8px",
-    marginBottom: "4px",
-  },
-  durationTag: {
-    fontSize: "0.7rem",
-    color: "#94a3b8",
-  },
-  xpTag: {
-    fontSize: "0.68rem",
-    fontWeight: 700,
-    color: "#00f0ff",
-  },
-  priorityTag: {
-    fontSize: "0.65rem",
-    fontWeight: 700,
-    color: "#f87171",
-  },
-  questTitle: {
-    margin: "0 0 4px 0",
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    color: "#ffffff",
-    cursor: "pointer",
-  },
-  questTitleCompleted: {
-    textDecoration: "line-through",
-    color: "#94a3b8",
-  },
-  questDesc: {
-    margin: 0,
-    fontSize: "0.8rem",
-    color: "#94a3b8",
-  },
-  scanProofBtn: {
-    display: "flex",
-    alignItems: "center",
-    gap: "4px",
-    padding: "6px 12px",
-    borderRadius: "8px",
-    background: "rgba(239, 68, 68, 0.15)",
-    border: "1px solid rgba(239, 68, 68, 0.35)",
-    color: "#fca5a5",
-    fontSize: "0.75rem",
-    fontWeight: 600,
-    cursor: "pointer",
+  taskGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+    gap: "16px",
   },
 };

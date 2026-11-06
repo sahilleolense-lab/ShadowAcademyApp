@@ -15,6 +15,7 @@ export default function AddQuestModal({ isOpen, onClose, defaultSphereId = "phys
   const [priority, setPriority] = useState("medium");
   const [xp, setXp] = useState(25);
   const [requiresProof, setRequiresProof] = useState(false);
+  const [subtasksText, setSubtasksText] = useState("");
   const [notes, setNotes] = useState("");
 
   if (!isOpen) return null;
@@ -22,6 +23,12 @@ export default function AddQuestModal({ isOpen, onClose, defaultSphereId = "phys
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
+
+    const parsedSubtasks = subtasksText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s, idx) => ({ id: `sub-${Date.now()}-${idx}`, title: s, completed: false }));
 
     addTask({
       userId: activeUserId,
@@ -34,6 +41,7 @@ export default function AddQuestModal({ isOpen, onClose, defaultSphereId = "phys
       xp: parseInt(xp) || 25,
       requiresProof,
       notes: notes.trim(),
+      subtasks: parsedSubtasks,
     });
 
     onClose();
@@ -195,6 +203,18 @@ export default function AddQuestModal({ isOpen, onClose, defaultSphereId = "phys
                 <option value={50} style={{ background: "#0b0f19" }}>+50 XP</option>
               </select>
             </div>
+          </div>
+
+          {/* Sub-tasks */}
+          <div>
+            <label style={styles.label}>Sub-Tasks (Enter each sub-task on a new line)</label>
+            <textarea
+              rows={3}
+              placeholder={"Phase 1: Warmup & stretch\nPhase 2: Core exercises\nPhase 3: Cool-down"}
+              value={subtasksText}
+              onChange={(e) => setSubtasksText(e.target.value)}
+              style={styles.textarea}
+            />
           </div>
 
           {/* Notes */}

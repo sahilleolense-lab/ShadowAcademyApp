@@ -2,20 +2,18 @@ import React, { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { sound } from "../utils/audio";
 import AddQuestModal from "../components/common/AddQuestModal";
+import TaskSquareCard from "../components/common/TaskSquareCard";
 import {
   BookOpen,
   Play,
   Pause,
   RotateCcw,
-  Sparkles,
   Plus,
-  Check,
-  Clock,
   Bookmark,
 } from "lucide-react";
 
 export default function Academic() {
-  const { userTasks, toggleTask, currentUser, awardXp } = useApp();
+  const { userTasks, currentUser, awardXp } = useApp();
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
 
   // Deep work focus timer state
@@ -24,7 +22,6 @@ export default function Academic() {
   const [selectedDuration, setSelectedDuration] = useState(25);
 
   const academicTasks = userTasks.filter((t) => t.sphereId === "academic");
-  const todayStr = new Date().toLocaleDateString("en-CA");
 
   useEffect(() => {
     let interval = null;
@@ -176,62 +173,17 @@ export default function Academic() {
           <span style={styles.badgeCount}>{academicTasks.length} Quests</span>
         </div>
 
-        <div style={styles.taskList}>
-          {academicTasks.length === 0 ? (
-            <div style={styles.emptyNotice}>
-              No academic quests logged today. Click "+ New Academic Quest" to add one!
-            </div>
-          ) : (
-            academicTasks.map((task) => {
-              const isCompleted =
-                task.status === "completed" ||
-                (task.completionDates && task.completionDates.includes(todayStr));
-
-              return (
-                <div
-                  key={task.id}
-                  style={{
-                    ...styles.taskCard,
-                    ...(isCompleted ? styles.taskCardCompleted : {}),
-                  }}
-                >
-                  <button
-                    style={{
-                      ...styles.checkBtn,
-                      ...(isCompleted ? styles.checkBtnCompleted : {}),
-                    }}
-                    onClick={() => toggleTask(task.id)}
-                  >
-                    {isCompleted && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                  </button>
-
-                  <div style={styles.taskBody}>
-                    <div style={styles.metaRow}>
-                      <span style={styles.durationTag}>
-                        <Clock size={11} /> {task.duration || "45 min"}
-                      </span>
-                      <span style={styles.xpTag}>+{task.xp || 30} XP</span>
-                    </div>
-
-                    <h3
-                      style={{
-                        ...styles.taskTitle,
-                        ...(isCompleted ? styles.taskTitleCompleted : {}),
-                      }}
-                      onClick={() => toggleTask(task.id)}
-                    >
-                      {task.title}
-                    </h3>
-
-                    {task.description && (
-                      <p style={styles.taskDesc}>{task.description}</p>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+        {academicTasks.length === 0 ? (
+          <div style={styles.emptyNotice}>
+            No academic quests logged today. Click "+ New Academic Quest" to add one!
+          </div>
+        ) : (
+          <div style={styles.taskGrid}>
+            {academicTasks.map((task) => (
+              <TaskSquareCard key={task.id} task={task} />
+            ))}
+          </div>
+        )}
       </div>
 
       <AddQuestModal
@@ -515,83 +467,15 @@ const styles = {
     borderRadius: "9999px",
     fontWeight: 700,
   },
-  taskList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
+  taskGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+    gap: "16px",
   },
   emptyNotice: {
     textAlign: "center",
     padding: "30px",
     color: "#64748b",
     fontSize: "0.85rem",
-  },
-  taskCard: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "14px",
-    padding: "16px",
-    borderRadius: "16px",
-    background: "rgba(11, 15, 25, 0.75)",
-    border: "1px solid rgba(255, 255, 255, 0.07)",
-    borderLeft: "4px solid #3b82f6",
-    transition: "all 0.2s ease",
-  },
-  taskCardCompleted: {
-    opacity: 0.6,
-  },
-  checkBtn: {
-    width: "24px",
-    height: "24px",
-    borderRadius: "50%",
-    border: "2px solid rgba(255, 255, 255, 0.3)",
-    background: "transparent",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    flexShrink: 0,
-    marginTop: "2px",
-  },
-  checkBtnCompleted: {
-    backgroundColor: "#3b82f6",
-    borderColor: "#3b82f6",
-  },
-  taskBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  metaRow: {
-    display: "flex",
-    gap: "8px",
-    marginBottom: "4px",
-  },
-  durationTag: {
-    fontSize: "0.7rem",
-    color: "#94a3b8",
-    display: "flex",
-    alignItems: "center",
-    gap: "3px",
-  },
-  xpTag: {
-    fontSize: "0.68rem",
-    fontWeight: 700,
-    color: "#00f0ff",
-  },
-  taskTitle: {
-    margin: "0 0 4px 0",
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    color: "#ffffff",
-    cursor: "pointer",
-  },
-  taskTitleCompleted: {
-    textDecoration: "line-through",
-    color: "#94a3b8",
-  },
-  taskDesc: {
-    margin: 0,
-    fontSize: "0.8rem",
-    color: "#94a3b8",
   },
 };

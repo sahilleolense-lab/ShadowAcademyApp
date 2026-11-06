@@ -2,19 +2,18 @@ import React, { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { sound } from "../utils/audio";
 import AddQuestModal from "../components/common/AddQuestModal";
+import TaskSquareCard from "../components/common/TaskSquareCard";
 import {
   Sparkles,
   Heart,
   Wind,
   Plus,
-  Check,
-  Clock,
   Play,
   Pause,
 } from "lucide-react";
 
 export default function Spiritual() {
-  const { userTasks, toggleTask, currentUser, awardXp } = useApp();
+  const { userTasks, currentUser, awardXp } = useApp();
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
 
   // Box Breathing cycle state
@@ -29,7 +28,6 @@ export default function Spiritual() {
   const [gratitudeSaved, setGratitudeSaved] = useState(false);
 
   const spiritualTasks = userTasks.filter((t) => t.sphereId === "spiritual");
-  const todayStr = new Date().toLocaleDateString("en-CA");
 
   useEffect(() => {
     let interval = null;
@@ -190,56 +188,15 @@ export default function Spiritual() {
           <span style={styles.badgeCount}>{spiritualTasks.length} Quests</span>
         </div>
 
-        <div style={styles.taskList}>
-          {spiritualTasks.map((task) => {
-            const isCompleted =
-              task.status === "completed" ||
-              (task.completionDates && task.completionDates.includes(todayStr));
-
-            return (
-              <div
-                key={task.id}
-                style={{
-                  ...styles.taskCard,
-                  ...(isCompleted ? styles.taskCardCompleted : {}),
-                }}
-              >
-                <button
-                  style={{
-                    ...styles.checkBtn,
-                    ...(isCompleted ? styles.checkBtnCompleted : {}),
-                  }}
-                  onClick={() => toggleTask(task.id)}
-                >
-                  {isCompleted && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                </button>
-
-                <div style={styles.taskBody}>
-                  <div style={styles.metaRow}>
-                    <span style={styles.durationTag}>
-                      <Clock size={11} /> {task.duration || "25 min"}
-                    </span>
-                    <span style={styles.xpTag}>+{task.xp || 25} XP</span>
-                  </div>
-
-                  <h3
-                    style={{
-                      ...styles.taskTitle,
-                      ...(isCompleted ? styles.taskTitleCompleted : {}),
-                    }}
-                    onClick={() => toggleTask(task.id)}
-                  >
-                    {task.title}
-                  </h3>
-
-                  {task.description && (
-                    <p style={styles.taskDesc}>{task.description}</p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {spiritualTasks.length === 0 ? (
+          <div style={styles.emptyNotice}>No spiritual quests logged today.</div>
+        ) : (
+          <div style={styles.taskGrid}>
+            {spiritualTasks.map((task) => (
+              <TaskSquareCard key={task.id} task={task} />
+            ))}
+          </div>
+        )}
       </div>
 
       <AddQuestModal
@@ -477,77 +434,15 @@ const styles = {
     borderRadius: "9999px",
     fontWeight: 700,
   },
-  taskList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
+  taskGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+    gap: "16px",
   },
-  taskCard: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "14px",
-    padding: "16px",
-    borderRadius: "16px",
-    background: "rgba(11, 15, 25, 0.75)",
-    border: "1px solid rgba(255, 255, 255, 0.07)",
-    borderLeft: "4px solid #ec4899",
-    transition: "all 0.2s ease",
-  },
-  taskCardCompleted: {
-    opacity: 0.6,
-  },
-  checkBtn: {
-    width: "24px",
-    height: "24px",
-    borderRadius: "50%",
-    border: "2px solid rgba(255, 255, 255, 0.3)",
-    background: "transparent",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    flexShrink: 0,
-    marginTop: "2px",
-  },
-  checkBtnCompleted: {
-    backgroundColor: "#ec4899",
-    borderColor: "#ec4899",
-  },
-  taskBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  metaRow: {
-    display: "flex",
-    gap: "8px",
-    marginBottom: "4px",
-  },
-  durationTag: {
-    fontSize: "0.7rem",
-    color: "#94a3b8",
-    display: "flex",
-    alignItems: "center",
-    gap: "3px",
-  },
-  xpTag: {
-    fontSize: "0.68rem",
-    fontWeight: 700,
-    color: "#00f0ff",
-  },
-  taskTitle: {
-    margin: "0 0 4px 0",
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    color: "#ffffff",
-    cursor: "pointer",
-  },
-  taskTitleCompleted: {
-    textDecoration: "line-through",
-    color: "#94a3b8",
-  },
-  taskDesc: {
-    margin: 0,
-    fontSize: "0.8rem",
-    color: "#94a3b8",
+  emptyNotice: {
+    textAlign: "center",
+    padding: "30px",
+    color: "#64748b",
+    fontSize: "0.85rem",
   },
 };

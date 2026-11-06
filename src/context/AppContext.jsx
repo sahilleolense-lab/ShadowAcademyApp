@@ -208,11 +208,13 @@ export function AppProvider({ children }) {
 
         let updatedDates = t.completionDates ? [...t.completionDates] : [];
         let newStatus = "completed";
+        let updatedSubtasks = (t.subtasks || []).map((st) => ({ ...st }));
 
         if (isCurrentlyCompleted) {
           // Uncheck
           newStatus = "in progress";
           updatedDates = updatedDates.filter((d) => d !== todayStr);
+          updatedSubtasks = updatedSubtasks.map((st) => ({ ...st, completed: false }));
           sound.playClick();
         } else {
           // Complete
@@ -220,6 +222,7 @@ export function AppProvider({ children }) {
           if (!updatedDates.includes(todayStr)) {
             updatedDates.push(todayStr);
           }
+          updatedSubtasks = updatedSubtasks.map((st) => ({ ...st, completed: true }));
           sound.playQuestComplete();
           awardXp(t.xp || 25);
           triggerConfetti();
@@ -229,9 +232,71 @@ export function AppProvider({ children }) {
           ...t,
           status: newStatus,
           completionDates: updatedDates,
+          subtasks: updatedSubtasks,
         };
       })
     );
+  };
+
+  // Toggle individual Subtask
+  const toggleSubtask = (taskId, subtaskId) => {
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const currentSubtasks = t.subtasks || [];
+        const updatedSubtasks = currentSubtasks.map((st) =>
+          st.id === subtaskId ? { ...st, completed: !st.completed } : st
+        );
+
+        const allDone = updatedSubtasks.length > 0 && updatedSubtasks.every((st) => st.completed);
+        let updatedDates = t.completionDates ? [...t.completionDates] : [];
+        let newStatus = t.status;
+
+        if (allDone) {
+          newStatus = "completed";
+          if (!updatedDates.includes(todayStr)) {
+            updatedDates.push(todayStr);
+          }
+          sound.playQuestComplete();
+          awardXp(t.xp || 25);
+          triggerConfetti();
+        } else {
+          if (newStatus === "completed") {
+            newStatus = "in progress";
+            updatedDates = updatedDates.filter((d) => d !== todayStr);
+          }
+          sound.playClick();
+          awardXp(5);
+        }
+
+        return {
+          ...t,
+          status: newStatus,
+          completionDates: updatedDates,
+          subtasks: updatedSubtasks,
+        };
+      })
+    );
+  };
+
+  // Add subtask to a parent task
+  const addSubtask = (taskId, title) => {
+    if (!title || !title.trim()) return;
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const newSub = {
+          id: "sub-" + Date.now(),
+          title: title.trim(),
+          completed: false,
+        };
+        return {
+          ...t,
+          subtasks: [...(t.subtasks || []), newSub],
+        };
+      })
+    );
+    sound.playClick();
   };
 
   // Add a new task
@@ -250,6 +315,7 @@ export function AppProvider({ children }) {
       requiresProof: !!taskData.requiresProof,
       completionDates: [],
       notes: taskData.notes || "",
+      subtasks: taskData.subtasks || [],
     };
 
     setTasks((prev) => [newTask, ...prev]);
@@ -381,6 +447,8 @@ export function AppProvider({ children }) {
         todayTasks,
         dailyScoreData,
         toggleTask,
+        toggleSubtask,
+        addSubtask,
         addTask,
         updateTask,
         deleteTask,
