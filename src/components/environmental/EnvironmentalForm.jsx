@@ -93,8 +93,6 @@ export default function EnvironmentalForm({
     setShowIconResults(true);
   };
 
-  const todayString = new Date().toISOString().split('T')[0];
-
   // Close icon results when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {

@@ -1,512 +1,394 @@
-import React, { useEffect, useMemo, useState } from "react";
-import environmentalData from "../data/environmentalData";
-import "../styles/Environmental.css";
-import EnvironmentalForm from "../components/environmental/EnvironmentalForm";
-import EnvironmentalBoard from "../components/environmental/EnvironmentalBoard";
-import TaskCalendar from "../components/environmental/TaskCalendar";
-import CalendarHoverDisplay from "../components/environmental/CalendarHoverDisplay";
+import React, { useState } from "react";
+import { useApp } from "../context/AppContext";
+import { sound } from "../utils/audio";
+import AddQuestModal from "../components/common/AddQuestModal";
+import {
+  Home,
+  CheckCircle2,
+  Sparkles,
+  Camera,
+  Trash2,
+  Plus,
+  Check,
+  Clock,
+  Layers,
+} from "lucide-react";
 
-const STORAGE_KEY = "environmentalTasks";
-const DAILY_SNAPSHOTS_KEY = "environmentalDailySnapshots";
+export default function Environmental() {
+  const { userTasks, toggleTask, openScannerForTask, currentUser } = useApp();
+  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const [selectedRoom, setSelectedRoom] = useState("All");
 
-export default function EnvironmentalPage() {
-  const normalizeDateString = (value) => (value ? value.split("T")[0] : null);
+  const environmentalTasks = userTasks.filter((t) => t.sphereId === "environmental");
+  const todayStr = new Date().toLocaleDateString("en-CA");
 
-  const normalizeCompletionDates = (dates) => {
-    if (!dates) return [];
-    if (Array.isArray(dates)) {
-      return dates.map(date => normalizeDateString(date)).filter(Boolean);
-    }
-    // Handle legacy single date format
-    return normalizeDateString(dates) ? [normalizeDateString(dates)] : [];
-  };
+  const rooms = ["All", "Command Desk", "Living Sanctuary", "Kitchen Matrix", "Gear Room", "Bedroom"];
 
-  const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const initialTasks = saved ? JSON.parse(saved) : environmentalData;
-    return initialTasks.map((task) => ({
-      ...task,
-      completionDates: normalizeCompletionDates(task.completionDates || task.dateCompleted),
-    }));
+  const filteredTasks = environmentalTasks.filter((task) => {
+    if (selectedRoom === "All") return true;
+    return task.title.toLowerCase().includes(selectedRoom.toLowerCase()) ||
+           (task.notes && task.notes.toLowerCase().includes(selectedRoom.toLowerCase()));
   });
-
-  const [dailySnapshots] = useState(() => {
-    const saved = localStorage.getItem(DAILY_SNAPSHOTS_KEY);
-    if (!saved) return {};
-    const parsed = JSON.parse(saved);
-    const normalizedSnapshots = {};
-
-    Object.keys(parsed).forEach((snapshotDate) => {
-      normalizedSnapshots[snapshotDate] = {
-        ...parsed[snapshotDate],
-        tasks: parsed[snapshotDate].tasks?.map((task) => ({
-          ...task,
-          completionDates: normalizeCompletionDates(task.completionDates || task.dateCompleted),
-        })) ?? [],
-      };
-    });
-
-    return normalizedSnapshots;
-  });
-
-  const [viewingHistory, setViewingHistory] = useState(false);
-  const [selectedHistoryDate, setSelectedHistoryDate] = useState(null);
-
-  const [filters, setFilters] = useState({
-    room: "All",
-    assignedTo: "All",
-    frequency: "All",
-    status: "All",
-  });
-
-  const [groupBy, setGroupBy] = useState("room");
-  const [showForm, setShowForm] = useState(false);
-  const [editingTaskId, setEditingTaskId] = useState(null);
-
-  const [hoveredDate, setHoveredDate] = useState(null);
-  const [hoveredTasks, setHoveredTasks] = useState([]);
-
-  const handleCalendarHover = (date, tasks) => {
-    setHoveredDate(date);
-    setHoveredTasks(tasks);
-  };
-
-  const handleCalendarLeave = () => {
-    setHoveredDate(null);
-    setHoveredTasks([]);
-  };
-
-  const [formData, setFormData] = useState({
-    title: "",
-    room: "",
-    assignedTo: "",
-    frequency: "Daily",
-    supplies: "",
-    notes: "",
-    directions: [],
-    duration: "",
-    icon: "",
-    completionDates: [],
-    markedCompleteToday: false,
-    status: "not started",
-  });
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  }, [tasks]);
-
-  const loadHistoricalData = (date) => {
-    const snapshot = dailySnapshots[date];
-    if (snapshot) {
-      setSelectedHistoryDate(date);
-      setViewingHistory(true);
-    }
-  };
-
-  const exitHistoryView = () => {
-    setViewingHistory(false);
-    setSelectedHistoryDate(null);
-  };
-
-// Use historical data if viewing history, otherwise use current tasks
-  const currentTasks = viewingHistory && selectedHistoryDate && dailySnapshots[selectedHistoryDate]
-    ? dailySnapshots[selectedHistoryDate].tasks
-    : tasks;
-
-  const currentGroupBy = viewingHistory && selectedHistoryDate && dailySnapshots[selectedHistoryDate]
-    ? dailySnapshots[selectedHistoryDate].groupBy
-    : groupBy;
-
-  const currentFilters = viewingHistory && selectedHistoryDate && dailySnapshots[selectedHistoryDate]
-    ? dailySnapshots[selectedHistoryDate].filters
-    : filters;
-
-  const uniqueRooms = useMemo(() => {
-    return ["All", ...new Set(currentTasks.map((task) => task.room).filter(Boolean))];
-  }, [currentTasks]);
-
-  const uniquePeople = useMemo(() => {
-    return ["All", ...new Set(currentTasks.map((task) => task.assignedTo).filter(Boolean))];
-  }, [currentTasks]);
-
-  const uniqueFrequencies = useMemo(() => {
-    return ["All", ...new Set(currentTasks.map((task) => task.frequency).filter(Boolean))];
-  }, [currentTasks]);
-
-  const filteredTasks = useMemo(() => {
-    return currentTasks.filter((task) => {
-      const roomMatch = currentFilters.room === "All" || task.room === currentFilters.room;
-      const assignedMatch =
-        currentFilters.assignedTo === "All" || task.assignedTo === currentFilters.assignedTo;
-      const frequencyMatch =
-        currentFilters.frequency === "All" || task.frequency === currentFilters.frequency;
-      const statusMatch =
-        currentFilters.status === "All" || task.status === currentFilters.status;
-
-      return roomMatch && assignedMatch && frequencyMatch && statusMatch;
-    });
-  }, [currentTasks, currentFilters]);
-
-  const groupedTasks = useMemo(() => {
-    const groups = {};
-
-    filteredTasks.forEach((task) => {
-      let key = "";
-
-      if (currentGroupBy === "room") {
-        key = task.room || "Unassigned Room";
-      } else if (currentGroupBy === "frequency") {
-        key = task.frequency || "No Frequency";
-      } else if (currentGroupBy === "assignedTo") {
-        key = task.assignedTo || "Unassigned";
-      }
-
-      if (!groups[key]) {
-        groups[key] = [];
-      }
-
-      groups[key].push(task);
-    });
-
-    return groups;
-  }, [filteredTasks, currentGroupBy]);
-
-  const stats = useMemo(() => {
-    const total = tasks.length;
-    const completed = tasks.filter((task) => task.status === "completed").length;
-    const inProgress = tasks.filter((task) => task.status === "in progress").length;
-    const notStarted = tasks.filter((task) => task.status === "not started").length;
-
-    return { total, completed, inProgress, notStarted };
-  }, [tasks]);
-
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
-    setFilters((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const getLocalDateString = (date = new Date()) => date.toLocaleDateString("en-CA");
-
-  const handleFormChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    const fieldValue = type === 'checkbox' ? checked : value;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: fieldValue,
-    }));
-  };
-
-  const addTask = (e) => {
-    e.preventDefault();
-
-    if (!formData.title.trim() || !formData.room.trim() || !formData.assignedTo.trim()) {
-      return;
-    }
-
-    const taskData = {
-      title: formData.title.trim(),
-      room: formData.room.trim(),
-      assignedTo: formData.assignedTo.trim(),
-      frequency: formData.frequency,
-      supplies: formData.supplies
-        ? formData.supplies
-            .split("\n")
-            .map((item) => item.trim())
-            .filter(Boolean)
-        : [],
-      notes: formData.notes.trim(),
-      directions: formData.directions,
-      duration: formData.duration.trim(),
-      icon: formData.icon.trim(),
-      completionDates: (() => {
-        const today = getLocalDateString();
-        const currentDates = formData.completionDates ? [...formData.completionDates] : [];
-        
-        if (formData.markedCompleteToday && !currentDates.includes(today)) {
-          currentDates.push(today);
-        } else if (!formData.markedCompleteToday && currentDates.includes(today)) {
-          return currentDates.filter(date => date !== today);
-        }
-        
-        return currentDates.filter(Boolean);
-      })(),
-      status: formData.status,
-    };
-
-    if (editingTaskId) {
-      setTasks((prev) =>
-        prev.map((task) =>
-          task.id === editingTaskId
-            ? {
-                ...task,
-                ...taskData,
-              }
-            : task
-        )
-      );
-    } else {
-      const newTask = {
-        id: Date.now(),
-        ...taskData,
-      };
-
-      setTasks((prev) => [newTask, ...prev]);
-    }
-
-    setFormData({
-      title: "",
-      room: "",
-      assignedTo: "",
-      frequency: "Daily",
-      supplies: "",
-      notes: "",
-      directions: [],
-      duration: "",
-      icon: "",
-      completionDates: [],
-      markedCompleteToday: false,
-      status: "not started",
-    });
-
-    setEditingTaskId(null);
-    setShowForm(false);
-  };
-
-  const updateStatus = (id, newStatus) => {
-    setTasks((prev) =>
-      prev.map((task) => {
-        if (task.id !== id) return task;
-
-        const today = getLocalDateString();
-        let updatedCompletionDates = [...(task.completionDates || [])];
-
-        if (newStatus === "completed") {
-          // Add today's date if not already present
-          if (!updatedCompletionDates.includes(today)) {
-            updatedCompletionDates.push(today);
-          }
-        } else {
-          // Remove today's date when status changes away from completed
-          updatedCompletionDates = updatedCompletionDates.filter(date => date !== today);
-        }
-
-        return {
-          ...task,
-          status: newStatus,
-          completionDates: updatedCompletionDates,
-        };
-      })
-    );
-  };
-
-  const addCompletionDate = (taskId, date) => {
-    setTasks((prev) =>
-      prev.map((task) => {
-        if (task.id !== taskId) return task;
-        const normalizedDate = normalizeDateString(date);
-        const updatedDates = [...(task.completionDates || [])];
-        if (!updatedDates.includes(normalizedDate)) {
-          updatedDates.push(normalizedDate);
-        }
-        return {
-          ...task,
-          completionDates: updatedDates,
-        };
-      })
-    );
-  };
-
-  const removeCompletionDate = (taskId, date) => {
-    setTasks((prev) =>
-      prev.map((task) => {
-        if (task.id !== taskId) return task;
-        const normalizedDate = normalizeDateString(date);
-        return {
-          ...task,
-          completionDates: (task.completionDates || []).filter(d => d !== normalizedDate),
-        };
-      })
-    );
-  };
-
-  const deleteTask = (id) => {
-    setTasks((prev) => prev.filter((task) => task.id !== id));
-  };
-
-  const editTask = (task) => {
-    const normalizedDirections = (task.directions || []).map((direction) => {
-      if (typeof direction === "string") {
-        return { text: direction, completed: false };
-      }
-      return {
-        text: direction.text || "",
-        completed: !!direction.completed,
-      };
-    });
-
-    setFormData({
-      title: task.title || "",
-      room: task.room || "",
-      assignedTo: task.assignedTo || "",
-      frequency: task.frequency || "Daily",
-      supplies: task.supplies?.join("\n") || "",
-      notes: task.notes || "",
-      directions: normalizedDirections,
-      duration: task.duration || "",
-      icon: task.icon || "",
-      completionDates: task.completionDates || [],
-      markedCompleteToday: (task.completionDates || []).includes(getLocalDateString()),
-      status: task.status || "not started",
-    });
-
-    setEditingTaskId(task.id);
-    setShowForm(true);
-  };
 
   return (
-    <div className="page">
-      <div className="headerCard">
-        <h1 className="title">Environmental Energy</h1>
-        <p className="subtitle">
-          Build, track, and reset your spaces without shame.
-        </p>
-
-        <div className="statsRow">
-          <div className="statBox">
-            <span className="statLabel">Total</span>
-            <span className="statValue">{stats.total}</span>
+    <div style={styles.page}>
+      {/* Banner */}
+      <div style={styles.banner}>
+        <div style={styles.bannerLeft}>
+          <div style={styles.iconCircle}>
+            <Home size={24} color="#f97316" />
           </div>
-          <div className="statBox">
-            <span className="statLabel">Completed</span>
-            <span className="statValue">{stats.completed}</span>
-          </div>
-          <div className="statBox">
-            <span className="statLabel">In Progress</span>
-            <span className="statValue">{stats.inProgress}</span>
-          </div>
-          <div className="statBox">
-            <span className="statLabel">Not Started</span>
-            <span className="statValue">{stats.notStarted}</span>
+          <div>
+            <div style={styles.titleRow}>
+              <h1 style={styles.title}>Environmental Energy Hub</h1>
+              <span style={styles.badge}>SACRAL CHAKRA (SVADHISHTHANA)</span>
+            </div>
+            <p style={styles.subtitle}>
+              Sanctuary resets, spatial decluttering, pristine desks, and atmospheric harmony for {currentUser.name}
+            </p>
           </div>
         </div>
+
+        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
+          <Plus size={16} />
+          <span>New Space Reset Quest</span>
+        </button>
       </div>
 
-      <div className="content">
-        {viewingHistory && selectedHistoryDate && (
-          <div className="historyViewHeader">
-            <h2 className="historyViewTitle">
-              Viewing Tasks from {new Date(selectedHistoryDate).toLocaleDateString('en-US', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-              })}
-            </h2>
-            <button onClick={exitHistoryView} className="exitHistoryButton">
-              Exit History View
+      {/* Room Sanctuary Pills */}
+      <div style={styles.roomsBar}>
+        <span style={styles.roomLabel}>Sanctuary Zone:</span>
+        <div style={styles.roomPills}>
+          {rooms.map((room) => (
+            <button
+              key={room}
+              style={{
+                ...styles.roomBtn,
+                ...(selectedRoom === room ? styles.roomBtnActive : {}),
+              }}
+              onClick={() => {
+                setSelectedRoom(room);
+                sound.playClick();
+              }}
+            >
+              {room}
             </button>
-          </div>
-        )}
-
-        {!viewingHistory && (
-          <>
-            <TaskCalendar
-              dailySnapshots={dailySnapshots}
-              onDateSelect={loadHistoricalData}
-              selectedDate={selectedHistoryDate}
-              tasks={tasks}
-              onHover={handleCalendarHover}
-              onLeave={handleCalendarLeave}
-              editingTaskId={editingTaskId}
-            />
-            <CalendarHoverDisplay
-              hoveredDate={hoveredDate}
-              hoveredTasks={hoveredTasks}
-            />
-          </>
-        )}
-
-        <div>
-          <EnvironmentalForm
-            showForm={showForm}
-            setShowForm={setShowForm}
-            formData={formData}
-            handleFormChange={handleFormChange}
-            addTask={addTask}
-            editingTaskId={editingTaskId}
-          />
-
-          <h2 className="sectionTitle">Filters</h2>
+          ))}
         </div>
-
-        <div className="filterRow">
-          <select
-            name="room"
-            value={filters.room}
-            onChange={handleFilterChange}
-            className="input"
-          >
-            {uniqueRooms.map((room) => (
-              <option key={room} value={room}>
-                {room}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="assignedTo"
-            value={filters.assignedTo}
-            onChange={handleFilterChange}
-            className="input"
-          >
-            {uniquePeople.map((person) => (
-              <option key={person} value={person}>
-                {person}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="frequency"
-            value={filters.frequency}
-            onChange={handleFilterChange}
-            className="input"
-          >
-            {uniqueFrequencies.map((freq) => (
-              <option key={freq} value={freq}>
-                {freq}
-              </option>
-            ))}
-          </select>
-
-          <select
-            name="status"
-            value={filters.status}
-            onChange={handleFilterChange}
-            className="input"
-          >
-            <option value="All">All</option>
-            <option value="not started">not started</option>
-            <option value="in progress">in progress</option>
-            <option value="completed">completed</option>
-          </select>
-        </div>
-
-        <EnvironmentalBoard
-          groupedTasks={groupedTasks}
-          groupBy={currentGroupBy}
-          setGroupBy={viewingHistory ? () => {} : setGroupBy}
-          updateStatus={viewingHistory ? () => {} : updateStatus}
-          editTask={viewingHistory ? () => {} : editTask}
-          deleteTask={viewingHistory ? () => {} : deleteTask}
-          addCompletionDate={viewingHistory ? () => {} : addCompletionDate}
-          removeCompletionDate={viewingHistory ? () => {} : removeCompletionDate}
-          isHistoryView={viewingHistory}
-        />
       </div>
+
+      {/* Space Resets List */}
+      <div style={styles.card}>
+        <div style={styles.cardHeader}>
+          <h2 style={styles.cardTitle}>Spatial Reset Protocols</h2>
+          <span style={styles.badgeCount}>{filteredTasks.length} Protocols</span>
+        </div>
+
+        <div style={styles.taskList}>
+          {filteredTasks.length === 0 ? (
+            <div style={styles.emptyNotice}>
+              No space reset quests found in this sanctuary zone.
+            </div>
+          ) : (
+            filteredTasks.map((task) => {
+              const isCompleted =
+                task.status === "completed" ||
+                (task.completionDates && task.completionDates.includes(todayStr));
+
+              return (
+                <div
+                  key={task.id}
+                  style={{
+                    ...styles.taskCard,
+                    ...(isCompleted ? styles.taskCardCompleted : {}),
+                  }}
+                >
+                  <button
+                    style={{
+                      ...styles.checkBtn,
+                      ...(isCompleted ? styles.checkBtnCompleted : {}),
+                    }}
+                    onClick={() => toggleTask(task.id)}
+                  >
+                    {isCompleted && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                  </button>
+
+                  <div style={styles.taskBody}>
+                    <div style={styles.metaRow}>
+                      <span style={styles.durationTag}>
+                        <Clock size={11} /> {task.duration || "20 min"}
+                      </span>
+                      <span style={styles.xpTag}>+{task.xp || 20} XP</span>
+                    </div>
+
+                    <h3
+                      style={{
+                        ...styles.taskTitle,
+                        ...(isCompleted ? styles.taskTitleCompleted : {}),
+                      }}
+                      onClick={() => toggleTask(task.id)}
+                    >
+                      {task.title}
+                    </h3>
+
+                    {task.description && (
+                      <p style={styles.taskDesc}>{task.description}</p>
+                    )}
+                  </div>
+
+                  {task.requiresProof && !isCompleted && (
+                    <button
+                      style={styles.scanProofBtn}
+                      onClick={() => openScannerForTask(task)}
+                      title="Upload photo of clean room to verify with AI"
+                    >
+                      <Camera size={14} />
+                      <span>AI Room Verification</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <AddQuestModal
+        isOpen={isAddQuestOpen}
+        onClose={() => setIsAddQuestOpen(false)}
+        defaultSphereId="environmental"
+      />
     </div>
   );
 }
+
+const styles = {
+  page: {
+    maxWidth: "1280px",
+    margin: "0 auto",
+  },
+  banner: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "24px 28px",
+    borderRadius: "24px",
+    background: "radial-gradient(circle at top right, rgba(249, 115, 22, 0.15) 0%, rgba(15, 23, 42, 0.8) 100%)",
+    border: "1px solid rgba(249, 115, 22, 0.25)",
+    boxShadow: "0 15px 35px -10px rgba(0, 0, 0, 0.6), 0 0 30px rgba(249, 115, 22, 0.1)",
+    marginBottom: "20px",
+    flexWrap: "wrap",
+    gap: "16px",
+  },
+  bannerLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+  },
+  iconCircle: {
+    width: "52px",
+    height: "52px",
+    borderRadius: "16px",
+    background: "rgba(249, 115, 22, 0.15)",
+    border: "1px solid rgba(249, 115, 22, 0.35)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    boxShadow: "0 0 20px rgba(249, 115, 22, 0.25)",
+  },
+  titleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  title: {
+    margin: 0,
+    fontSize: "1.4rem",
+    fontWeight: 800,
+    color: "#ffffff",
+  },
+  badge: {
+    fontSize: "0.68rem",
+    fontWeight: 800,
+    padding: "2px 8px",
+    borderRadius: "6px",
+    background: "rgba(249, 115, 22, 0.2)",
+    color: "#fdba74",
+    border: "1px solid rgba(249, 115, 22, 0.4)",
+  },
+  subtitle: {
+    margin: "4px 0 0 0",
+    fontSize: "0.85rem",
+    color: "#94a3b8",
+  },
+  addQuestBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "10px 18px",
+    borderRadius: "12px",
+    background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
+    border: "1px solid rgba(255, 255, 255, 0.2)",
+    color: "#ffffff",
+    fontWeight: 700,
+    fontSize: "0.85rem",
+    cursor: "pointer",
+    boxShadow: "0 4px 15px rgba(249, 115, 22, 0.35)",
+  },
+  roomsBar: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    marginBottom: "20px",
+    overflowX: "auto",
+    paddingBottom: "4px",
+  },
+  roomLabel: {
+    fontSize: "0.8rem",
+    color: "#94a3b8",
+    fontWeight: 600,
+    flexShrink: 0,
+  },
+  roomPills: {
+    display: "flex",
+    gap: "8px",
+  },
+  roomBtn: {
+    background: "rgba(255, 255, 255, 0.04)",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
+    color: "#cbd5e1",
+    padding: "6px 14px",
+    borderRadius: "10px",
+    fontSize: "0.8rem",
+    fontWeight: 600,
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+  },
+  roomBtnActive: {
+    background: "rgba(249, 115, 22, 0.15)",
+    borderColor: "#f97316",
+    color: "#ffffff",
+    boxShadow: "0 0 10px rgba(249, 115, 22, 0.2)",
+  },
+  card: {
+    padding: "24px",
+    borderRadius: "24px",
+    background: "rgba(15, 23, 42, 0.65)",
+    backdropFilter: "blur(20px)",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+  },
+  cardHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "18px",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+    paddingBottom: "14px",
+  },
+  cardTitle: {
+    margin: 0,
+    fontSize: "1.15rem",
+    color: "#ffffff",
+    fontWeight: 700,
+  },
+  badgeCount: {
+    fontSize: "0.75rem",
+    color: "#f97316",
+    background: "rgba(249, 115, 22, 0.15)",
+    padding: "2px 8px",
+    borderRadius: "9999px",
+    fontWeight: 700,
+  },
+  taskList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+  },
+  emptyNotice: {
+    textAlign: "center",
+    padding: "30px",
+    color: "#64748b",
+    fontSize: "0.85rem",
+  },
+  taskCard: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "14px",
+    padding: "16px",
+    borderRadius: "16px",
+    background: "rgba(11, 15, 25, 0.75)",
+    border: "1px solid rgba(255, 255, 255, 0.07)",
+    borderLeft: "4px solid #f97316",
+    transition: "all 0.2s ease",
+  },
+  taskCardCompleted: {
+    opacity: 0.6,
+  },
+  checkBtn: {
+    width: "24px",
+    height: "24px",
+    borderRadius: "50%",
+    border: "2px solid rgba(255, 255, 255, 0.3)",
+    background: "transparent",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    flexShrink: 0,
+    marginTop: "2px",
+  },
+  checkBtnCompleted: {
+    backgroundColor: "#f97316",
+    borderColor: "#f97316",
+  },
+  taskBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  metaRow: {
+    display: "flex",
+    gap: "8px",
+    marginBottom: "4px",
+  },
+  durationTag: {
+    fontSize: "0.7rem",
+    color: "#94a3b8",
+    display: "flex",
+    alignItems: "center",
+    gap: "3px",
+  },
+  xpTag: {
+    fontSize: "0.68rem",
+    fontWeight: 700,
+    color: "#00f0ff",
+  },
+  taskTitle: {
+    margin: "0 0 4px 0",
+    fontSize: "0.95rem",
+    fontWeight: 600,
+    color: "#ffffff",
+    cursor: "pointer",
+  },
+  taskTitleCompleted: {
+    textDecoration: "line-through",
+    color: "#94a3b8",
+  },
+  taskDesc: {
+    margin: 0,
+    fontSize: "0.8rem",
+    color: "#94a3b8",
+  },
+  scanProofBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "5px",
+    padding: "6px 12px",
+    borderRadius: "8px",
+    background: "rgba(249, 115, 22, 0.15)",
+    border: "1px solid rgba(249, 115, 22, 0.35)",
+    color: "#fdba74",
+    fontSize: "0.75rem",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+};
