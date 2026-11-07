@@ -1,0 +1,11 @@
+services:
+  shadow-academy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shadow-academy-app
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
