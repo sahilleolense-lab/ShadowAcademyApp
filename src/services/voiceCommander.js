@@ -199,6 +199,36 @@ export class VoiceCommander {
       };
     }
 
+    // 6. Grocery & Food Request command: "request grocery organic milk for 6 dollars", "request boba tea for 15 dollars", "buy sushi for 25"
+    const groceryMatch = lower.match(/(?:request|add to grocery|add grocery|buy)\s*(?:item|food)?\s*(.+?)(?:\s+(?:for|costing|at)\s+\$?(\d+(?:\.\d{1,2})?))?$/i);
+    if (groceryMatch && (lower.includes("grocery") || lower.includes("buy") || lower.includes("craving") || lower.includes("takeout") || lower.includes("boba") || lower.includes("snack") || lower.includes("food") || lower.includes("sushi"))) {
+      let item = groceryMatch[1].replace(/grocery|to grocery list|food/gi, "").trim();
+      const cost = parseFloat(groceryMatch[2]) || 12.0;
+
+      let category = "Groceries";
+      let pointCost = 0;
+      if (item.includes("sushi") || item.includes("boba") || item.includes("chipotle") || item.includes("takeout") || item.includes("burger") || item.includes("pizza") || item.includes("restaurant") || item.includes("dinner")) {
+        category = "Dining Out / Takeout";
+        pointCost = 60;
+      } else if (item.includes("snack") || item.includes("ice cream") || item.includes("chocolate") || item.includes("coffee") || item.includes("chips")) {
+        category = "Snacks & Treats";
+        pointCost = 35;
+      }
+
+      return {
+        type: "REQUEST_GROCERY",
+        summary: `Request "${item}" (${category}, ~$${cost.toFixed(2)})`,
+        payload: {
+          title: item.charAt(0).toUpperCase() + item.slice(1),
+          category,
+          estimatedCost: cost,
+          pointCost,
+          priority: "medium",
+          notes: `Voice request: "${text}"`,
+        },
+      };
+    }
+
     return {
       type: "VOICE_NOTE",
       summary: `Record voice note: "${text}"`,

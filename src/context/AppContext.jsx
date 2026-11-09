@@ -4,6 +4,7 @@ import confetti from "canvas-confetti";
 import { INITIAL_USERS } from "../data/initialUsers";
 import { INITIAL_TASKS } from "../data/initialTasks";
 import { INITIAL_FINANCES } from "../data/initialFinances";
+import { INITIAL_GROCERY_BUDGET, INITIAL_GROCERY_REQUESTS } from "../data/initialGroceries";
 import { sound } from "../utils/audio";
 
 const AppContext = createContext(null);
@@ -59,6 +60,17 @@ export function AppProvider({ children }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [scannerInitialTask, setScannerInitialTask] = useState(null);
 
+  // 9. Grocery Budget & Requests state
+  const [groceryBudget, setGroceryBudget] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_PREFIX + "grocery_budget");
+    return saved ? JSON.parse(saved) : INITIAL_GROCERY_BUDGET;
+  });
+
+  const [groceryRequests, setGroceryRequests] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_PREFIX + "grocery_requests");
+    return saved ? JSON.parse(saved) : INITIAL_GROCERY_REQUESTS;
+  });
+
   // Sync state to LocalStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_PREFIX + "users", JSON.stringify(users));
@@ -88,12 +100,25 @@ export function AppProvider({ children }) {
     localStorage.setItem(STORAGE_KEY_PREFIX + "gemini_key", geminiApiKey);
   }, [geminiApiKey]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_PREFIX + "grocery_budget", JSON.stringify(groceryBudget));
+  }, [groceryBudget]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_PREFIX + "grocery_requests", JSON.stringify(groceryRequests));
+  }, [groceryRequests]);
+
   // Active User object
   const currentUser = useMemo(() => {
     return users.find((u) => u.id === activeUserId) || users[0];
   }, [users, activeUserId]);
 
   const isSuperAdmin = currentUser?.role === "superadmin";
+
+  // Only Sahil and Gloria (and Super Admin) have authority to approve requests and modify grocery budget
+  const isGroceryApprover = useMemo(() => {
+    return activeUserId === "sahil" || activeUserId === "gloria" || isSuperAdmin;
+  }, [activeUserId, isSuperAdmin]);
 
   // Filtered tasks for current user (or all if super admin and requested)
   const userTasks = useMemo(() => {
@@ -178,13 +203,14 @@ export function AppProvider({ children }) {
     sound.playClick();
   };
 
-  // Award XP and check level progression
+  // Award XP and check level progression + earn reward points
   const awardXp = (amount) => {
     setUsers((prev) =>
       prev.map((u) => {
         if (u.id !== activeUserId) return u;
         const newXp = (u.totalXp || 0) + amount;
         const newLevel = Math.floor(newXp / 300) + 1;
+        const newRewardPoints = (u.rewardPoints || 0) + amount;
         if (newLevel > (u.level || 1)) {
           sound.playLevelUp();
           triggerConfetti();
@@ -193,6 +219,20 @@ export function AppProvider({ children }) {
           ...u,
           totalXp: newXp,
           level: newLevel,
+          rewardPoints: newRewardPoints,
+        };
+      })
+    );
+  };
+
+  // Award or deduct reward points specifically for a user (used for grocery & outside food unlocks)
+  const awardRewardPoints = (userId, amount) => {
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== userId) return u;
+        return {
+          ...u,
+          rewardPoints: Math.max(0, (u.rewardPoints || 0) + amount),
         };
       })
     );
@@ -266,7 +306,7 @@ export function AppProvider({ children }) {
             updatedDates = updatedDates.filter((d) => d !== todayStr);
           }
           sound.playClick();
-          awardXp(5);
+          awardXp(10);
         }
 
         return {
@@ -428,10 +468,260 @@ export function AppProvider({ children }) {
     setActiveUserId("sahil");
     setTasks(INITIAL_TASKS);
     setFinances(INITIAL_FINANCES);
+    setGroceryBudget(INITIAL_GROCERY_BUDGET);
+    setGroceryRequests(INITIAL_GROCERY_REQUESTS);
     setScannedDocuments([]);
     setVoiceLogs([]);
     localStorage.clear();
     sound.playLevelUp();
+  };
+
+  // Real-time Monthly Grocery Budget Calculation
+  const realTimeGroceryBudget = useMemo(() => {
+    // 1. Transactions in food/grocery/dining categories
+    const foodTransactions = finances.transactions.filter(
+      (tx) =>
+        (tx.category === "Food & Groceries" ||
+          tx.category === "Dining Out" ||
+          tx.category === "Groceries" ||
+          tx.category === "Snacks & Treats") &&
+        tx.amount < 0
+    );
+    const spentFromTransactions = foodTransactions.reduce((acc, tx) => acc + Math.abs(tx.amount), 0);
+
+    // 2. Approved grocery requests awaiting purchase in store / delivery
+    const approvedAwaitingPurchase = groceryRequests.filter(
+      (r) => r.status === "approved" && !r.purchased
+    );
+    const approvedCommittedAmount = approvedAwaitingPurchase.reduce(
+      (acc, r) => acc + (parseFloat(r.estimatedCost) || 0),
+      0
+    );
+
+    // 3. Current monthly budget limit
+    const monthlyLimit = groceryBudget.monthlyLimit || 950.0;
+
+    // 4. Combined allocated amount and remaining balance
+    const totalAllocated = spentFromTransactions + approvedCommittedAmount;
+    const remaining = Math.max(0, monthlyLimit - totalAllocated);
+    const percentSpent = Math.min(100, Math.round((totalAllocated / monthlyLimit) * 100));
+
+    // 5. Category breakdown
+    const categoryTotals = {
+      groceries: 0,
+      diningOut: 0,
+      treats: 0,
+      essentials: 0,
+    };
+
+    groceryRequests.forEach((r) => {
+      const cost = parseFloat(r.estimatedCost) || 0;
+      const cat = r.category || "";
+      if (cat.includes("Dining Out")) categoryTotals.diningOut += cost;
+      else if (cat.includes("Treats")) categoryTotals.treats += cost;
+      else if (cat.includes("Essentials")) categoryTotals.essentials += cost;
+      else categoryTotals.groceries += cost;
+    });
+
+    return {
+      monthlyLimit,
+      month: groceryBudget.month || "November 2026",
+      spentFromTransactions,
+      approvedCommittedAmount,
+      totalAllocated,
+      remaining,
+      percentSpent,
+      categoryTotals,
+      approverIds: groceryBudget.approverIds || ["sahil", "gloria"],
+      foodTransactionsCount: foodTransactions.length,
+      approvedCount: approvedAwaitingPurchase.length,
+    };
+  }, [finances.transactions, groceryRequests, groceryBudget]);
+
+  // Request a new grocery / treat item (any user can request)
+  const addGroceryRequest = (requestData) => {
+    const cost = parseFloat(requestData.estimatedCost) || 0;
+    const pointCost = parseInt(requestData.pointCost, 10) || 0;
+    const requester = users.find((u) => u.id === (requestData.requesterId || activeUserId)) || currentUser;
+    const userPoints = requester.rewardPoints || 0;
+
+    let initialStatus = "pending";
+    let initialMessage = "Awaiting review from Sahil or Gloria.";
+    let actionReq = null;
+
+    if (pointCost > 0 && userPoints < pointCost) {
+      initialStatus = "needs_action";
+      actionReq = `Complete tasks to earn ${pointCost - userPoints} more reward points!`;
+      initialMessage = `Needs Action: You need ${pointCost} reward points (current: ${userPoints}). Complete daily quests to earn eligible points!`;
+    }
+
+    const newRequest = {
+      id: "greq-" + Date.now(),
+      requesterId: requestData.requesterId || activeUserId,
+      title: requestData.title.trim(),
+      category: requestData.category || "Groceries",
+      estimatedCost: cost,
+      pointCost,
+      priority: requestData.priority || "medium",
+      notes: requestData.notes || "",
+      status: initialStatus,
+      reviewedBy: null,
+      reviewedAt: null,
+      statusMessage: initialMessage,
+      createdAt: todayStr,
+      actionRequired: actionReq,
+      purchased: false,
+    };
+
+    setGroceryRequests((prev) => [newRequest, ...prev]);
+    sound.playClick();
+    return newRequest;
+  };
+
+  // Approve a grocery request (Sahil or Gloria or Super Admin only)
+  const approveGroceryRequest = (requestId, approverNote = "") => {
+    if (!isGroceryApprover) {
+      sound.playDecline();
+      alert("Permission denied. Only Sahil and Gloria have authority to approve grocery and food requests.");
+      return;
+    }
+
+    setGroceryRequests((prev) =>
+      prev.map((r) => {
+        if (r.id !== requestId) return r;
+
+        if (r.pointCost > 0) {
+          awardRewardPoints(r.requesterId, -r.pointCost);
+        }
+
+        return {
+          ...r,
+          status: "approved",
+          reviewedBy: activeUserId,
+          reviewedAt: todayStr,
+          statusMessage:
+            approverNote.trim() || `Approved by ${currentUser.name}. Added to household cart & budget!`,
+          actionRequired: null,
+        };
+      })
+    );
+
+    sound.playApproval();
+    triggerConfetti();
+  };
+
+  // Decline a grocery request (Sahil or Gloria or Super Admin only)
+  const declineGroceryRequest = (requestId, reason = "") => {
+    if (!isGroceryApprover) {
+      sound.playDecline();
+      alert("Permission denied. Only Sahil and Gloria have authority to decline grocery and food requests.");
+      return;
+    }
+
+    setGroceryRequests((prev) =>
+      prev.map((r) => {
+        if (r.id !== requestId) return r;
+        return {
+          ...r,
+          status: "declined",
+          reviewedBy: activeUserId,
+          reviewedAt: todayStr,
+          statusMessage: reason.trim() || `Declined by ${currentUser.name}.`,
+          actionRequired: null,
+        };
+      })
+    );
+
+    sound.playDecline();
+  };
+
+  // Require action (e.g. complete pending tasks to gain eligible points) (Sahil or Gloria or Super Admin)
+  const requireActionGroceryRequest = (requestId, taskRequirement = "") => {
+    if (!isGroceryApprover) {
+      sound.playDecline();
+      alert("Permission denied. Only Sahil and Gloria have authority to request action.");
+      return;
+    }
+
+    setGroceryRequests((prev) =>
+      prev.map((r) => {
+        if (r.id !== requestId) return r;
+        const msg =
+          taskRequirement.trim() ||
+          "Complete your pending daily quests to unlock eligible preference points.";
+        return {
+          ...r,
+          status: "needs_action",
+          reviewedBy: activeUserId,
+          reviewedAt: todayStr,
+          actionRequired: msg,
+          statusMessage: `${currentUser.name} requested action: ${msg}`,
+        };
+      })
+    );
+
+    sound.playVoicePing();
+  };
+
+  // Add budget to the monthly grocery pool (Sahil or Gloria or Super Admin)
+  const addGroceryBudgetAmount = (amount) => {
+    if (!isGroceryApprover) {
+      sound.playDecline();
+      alert("Permission denied. Only Sahil and Gloria can add to or modify the monthly grocery budget.");
+      return;
+    }
+    const val = parseFloat(amount) || 0;
+    setGroceryBudget((prev) => ({
+      ...prev,
+      monthlyLimit: (prev.monthlyLimit || 950) + val,
+    }));
+    sound.playLevelUp();
+    triggerConfetti();
+  };
+
+  // Set / update monthly grocery budget limit (Sahil or Gloria or Super Admin)
+  const updateGroceryBudgetLimit = (newLimit) => {
+    if (!isGroceryApprover) {
+      sound.playDecline();
+      alert("Permission denied. Only Sahil and Gloria can modify the monthly grocery budget.");
+      return;
+    }
+    const val = parseFloat(newLimit) || 0;
+    setGroceryBudget((prev) => ({
+      ...prev,
+      monthlyLimit: val,
+    }));
+    sound.playCoins();
+  };
+
+  // Mark an approved item as purchased and optionally log as transaction
+  const markGroceryPurchased = (requestId, logTransaction = true) => {
+    const target = groceryRequests.find((r) => r.id === requestId);
+    if (!target) return;
+
+    setGroceryRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, purchased: true } : r))
+    );
+
+    if (logTransaction) {
+      addTransaction({
+        userId: target.requesterId,
+        date: todayStr,
+        merchant: target.title,
+        category: "Food & Groceries",
+        amount: -Math.abs(target.estimatedCost),
+        type: "expense",
+        notes: `Household purchase for ${target.title} (Requested by ${target.requesterId})`,
+      });
+    }
+
+    sound.playCoins();
+  };
+
+  // Delete a grocery request
+  const deleteGroceryRequest = (requestId) => {
+    setGroceryRequests((prev) => prev.filter((r) => r.id !== requestId));
+    sound.playClick();
   };
 
   return (
@@ -441,6 +731,7 @@ export function AppProvider({ children }) {
         activeUserId,
         currentUser,
         isSuperAdmin,
+        isGroceryApprover,
         switchUser,
         tasks,
         userTasks,
@@ -461,10 +752,23 @@ export function AppProvider({ children }) {
         voiceLogs,
         recordVoiceLog,
         awardXp,
+        awardRewardPoints,
         triggerConfetti,
         geminiApiKey,
         setGeminiApiKey,
         resetToFactoryDefault,
+        // Grocery & Food Requests System
+        groceryBudget,
+        groceryRequests,
+        realTimeGroceryBudget,
+        addGroceryRequest,
+        approveGroceryRequest,
+        declineGroceryRequest,
+        requireActionGroceryRequest,
+        addGroceryBudgetAmount,
+        updateGroceryBudgetLimit,
+        markGroceryPurchased,
+        deleteGroceryRequest,
         // Modal states
         isScannerOpen,
         setIsScannerOpen,

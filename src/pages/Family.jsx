@@ -1,18 +1,22 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import AddQuestModal from "../components/common/AddQuestModal";
 import TaskSquareCard from "../components/common/TaskSquareCard";
 import {
   Users,
   Plus,
+  ShoppingBag,
+  ArrowRight,
 } from "lucide-react";
 
 export default function Family() {
-  const { users, userTasks } = useApp();
+  const { users, userTasks, realTimeGroceryBudget, groceryRequests } = useApp();
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
 
   const familyTasks = userTasks.filter((t) => t.sphereId === "family");
   const familyMembers = users.filter((u) => u.role !== "superadmin");
+  const pendingRequests = (groceryRequests || []).filter((r) => r.status === "pending");
 
   return (
     <div style={styles.page}>
@@ -37,6 +41,29 @@ export default function Family() {
           <Plus size={16} />
           <span>New Family Quest</span>
         </button>
+      </div>
+
+      {/* Household Grocery & Dining Out Requests Hub Preview */}
+      <div style={styles.groceryPreviewCard}>
+        <div style={styles.groceryPreviewLeft}>
+          <div style={styles.groceryIconOrb}>
+            <ShoppingBag size={20} color="#10b981" />
+          </div>
+          <div>
+            <div style={styles.groceryPreviewTitleRow}>
+              <h3 style={styles.groceryPreviewTitle}>Household Grocery & Dining Board</h3>
+              <span style={styles.groceryPreviewBadge}>Governed by Sahil & Gloria</span>
+            </div>
+            <p style={styles.groceryPreviewSub}>
+              Real-time grocery pool: <strong>${realTimeGroceryBudget.remaining.toFixed(2)} available</strong> (${realTimeGroceryBudget.spentFromTransactions.toFixed(2)} spent) • {pendingRequests.length} pending review
+            </p>
+          </div>
+        </div>
+
+        <Link to="/groceries" style={styles.openGroceryBtn}>
+          <span>Open Grocery Board</span>
+          <ArrowRight size={15} />
+        </Link>
       </div>
 
       {/* Kinship Roster Cards */}
@@ -91,6 +118,71 @@ const styles = {
   page: {
     maxWidth: "1280px",
     margin: "0 auto",
+  },
+  groceryPreviewCard: {
+    background: "radial-gradient(circle at top right, rgba(16, 185, 129, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%)",
+    border: "1px solid rgba(16, 185, 129, 0.25)",
+    borderRadius: "18px",
+    padding: "16px 20px",
+    marginBottom: "24px",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: "14px",
+  },
+  groceryPreviewLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+  },
+  groceryIconOrb: {
+    width: "42px",
+    height: "42px",
+    borderRadius: "12px",
+    background: "rgba(16, 185, 129, 0.15)",
+    border: "1px solid rgba(16, 185, 129, 0.3)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  groceryPreviewTitleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+  },
+  groceryPreviewTitle: {
+    margin: 0,
+    fontSize: "16px",
+    fontWeight: "700",
+    color: "#ffffff",
+  },
+  groceryPreviewBadge: {
+    fontSize: "10px",
+    fontWeight: "700",
+    color: "#34d399",
+    background: "rgba(16, 185, 129, 0.12)",
+    padding: "2px 8px",
+    borderRadius: "10px",
+  },
+  groceryPreviewSub: {
+    margin: "3px 0 0 0",
+    fontSize: "12px",
+    color: "#94a3b8",
+  },
+  openGroceryBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "8px 16px",
+    borderRadius: "12px",
+    background: "rgba(16, 185, 129, 0.15)",
+    border: "1px solid rgba(16, 185, 129, 0.35)",
+    color: "#34d399",
+    fontSize: "12px",
+    fontWeight: "600",
+    textDecoration: "none",
+    transition: "all 0.2s ease",
   },
   banner: {
     display: "flex",

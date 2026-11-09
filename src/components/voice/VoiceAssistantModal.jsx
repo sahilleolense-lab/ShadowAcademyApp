@@ -25,6 +25,7 @@ export default function VoiceAssistantModal() {
     todayTasks,
     finances,
     recordVoiceLog,
+    addGroceryRequest,
   } = useApp();
 
   const [isListening, setIsListening] = useState(false);
@@ -118,6 +119,11 @@ export default function VoiceAssistantModal() {
         setExecutionMessage(msg);
         commanderRef.current?.speak(msg);
       }
+    } else if (parsedAction.type === "REQUEST_GROCERY") {
+      addGroceryRequest(parsedAction.payload);
+      const msg = `Requested "${parsedAction.payload.title}" (${parsedAction.payload.category})! Awaiting review from Sahil or Gloria.`;
+      setExecutionMessage(msg);
+      commanderRef.current?.speak(msg);
     } else {
       recordVoiceLog({ note: parsedAction.payload.note });
       const msg = "Recorded your voice note in the Shadow archive.";

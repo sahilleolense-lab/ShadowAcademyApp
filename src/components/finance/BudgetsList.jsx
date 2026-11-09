@@ -1,8 +1,10 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
+import { ArrowRight, ShoppingBag } from "lucide-react";
 
 export default function BudgetsList() {
-  const { finances } = useApp();
+  const { finances, realTimeGroceryBudget } = useApp();
 
   return (
     <div style={styles.container}>
@@ -13,7 +15,10 @@ export default function BudgetsList() {
 
       <div style={styles.grid}>
         {finances.budgets.map((b) => {
-          const ratio = Math.min(100, Math.round((b.spent / b.monthlyLimit) * 100));
+          const isFood = b.category === "Food & Groceries";
+          const spent = isFood ? realTimeGroceryBudget.totalAllocated : b.spent;
+          const limit = isFood ? realTimeGroceryBudget.monthlyLimit : b.monthlyLimit;
+          const ratio = Math.min(100, Math.round((spent / limit) * 100));
           const isWarning = ratio >= 85;
 
           return (
@@ -24,8 +29,8 @@ export default function BudgetsList() {
               </div>
 
               <div style={styles.amountsRow}>
-                <span style={styles.spentAmount}>${b.spent}</span>
-                <span style={styles.limitAmount}>/ ${b.monthlyLimit}</span>
+                <span style={styles.spentAmount}>${spent.toFixed ? spent.toFixed(0) : spent}</span>
+                <span style={styles.limitAmount}>/ ${limit.toFixed ? limit.toFixed(0) : limit}</span>
               </div>
 
               <div style={styles.track}>
@@ -40,10 +45,18 @@ export default function BudgetsList() {
 
               <div style={styles.footerRow}>
                 <span style={styles.remainingText}>
-                  ${Math.max(0, b.monthlyLimit - b.spent)} left this cycle
+                  ${Math.max(0, limit - spent).toFixed ? Math.max(0, limit - spent).toFixed(0) : Math.max(0, limit - spent)} left this cycle
                 </span>
                 {isWarning && <span style={styles.warnPill}>Near Limit</span>}
               </div>
+
+              {isFood && (
+                <Link to="/groceries" style={styles.foodLink}>
+                  <ShoppingBag size={12} color="#10b981" />
+                  <span>Grocery & Dining Board</span>
+                  <ArrowRight size={12} />
+                </Link>
+              )}
             </div>
           );
         })}
@@ -145,5 +158,17 @@ const styles = {
     background: "rgba(239, 68, 68, 0.2)",
     padding: "1px 6px",
     borderRadius: "4px",
+  },
+  foodLink: {
+    marginTop: "10px",
+    paddingTop: "8px",
+    borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    textDecoration: "none",
+    fontSize: "11px",
+    fontWeight: "600",
+    color: "#34d399",
   },
 };

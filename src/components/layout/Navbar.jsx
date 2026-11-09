@@ -14,6 +14,7 @@ import {
   Flame,
   Sparkles,
   ShieldAlert,
+  ShoppingBag,
 } from "lucide-react";
 
 export default function Navbar() {
@@ -22,6 +23,7 @@ export default function Navbar() {
     currentUser,
     isSuperAdmin,
     dailyScoreData,
+    groceryRequests,
     setIsScannerOpen,
     setIsVoiceOpen,
     setIsUserSwitcherOpen,
@@ -34,6 +36,8 @@ export default function Navbar() {
     const muted = sound.toggleMute();
     setIsMuted(muted);
   };
+
+  const pendingGroceryCount = (groceryRequests || []).filter((r) => r.status === "pending").length;
 
   return (
     <header style={styles.header}>
@@ -93,6 +97,34 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          {/* Grocery & Food Requests Hub */}
+          <Link
+            to="/groceries"
+            style={{
+              ...styles.sphereItem,
+              ...(location.pathname === "/groceries"
+                ? { borderColor: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.15)" }
+                : {}),
+            }}
+            onClick={() => sound.playClick()}
+            title="Household Grocery & Dining Out Requests Hub"
+          >
+            <ShoppingBag size={13} color="#10b981" />
+            <span style={styles.sphereName}>Groceries</span>
+            {pendingGroceryCount > 0 && (
+              <span
+                style={{
+                  ...styles.sphereBadge,
+                  backgroundColor: "#00f0ff",
+                  color: "#030712",
+                  fontWeight: "800",
+                }}
+              >
+                {pendingGroceryCount}
+              </span>
+            )}
+          </Link>
         </nav>
 
         {/* Right Action HUD */}
@@ -217,6 +249,33 @@ export default function Navbar() {
                 {sphere.name}
               </Link>
             ))}
+
+            <Link
+              to="/groceries"
+              style={styles.mobileNavItem}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                sound.playClick();
+              }}
+            >
+              <ShoppingBag size={14} color="#10b981" />
+              <span>Groceries & Food Requests</span>
+              {pendingGroceryCount > 0 && (
+                <span
+                  style={{
+                    marginLeft: "auto",
+                    fontSize: "10px",
+                    fontWeight: "800",
+                    background: "#00f0ff",
+                    color: "#030712",
+                    padding: "2px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  {pendingGroceryCount}
+                </span>
+              )}
+            </Link>
           </div>
         </div>
       )}

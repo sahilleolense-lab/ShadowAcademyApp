@@ -17,6 +17,7 @@ import Academic from "./pages/Academic";
 import Shadow from "./pages/Shadow";
 import Spiritual from "./pages/Spiritual";
 import Admin from "./pages/Admin";
+import Groceries from "./pages/Groceries";
 
 function MainAppShell() {
   return (
@@ -34,6 +35,7 @@ function MainAppShell() {
           <Route path="/academic" element={<Academic />} />
           <Route path="/shadow" element={<Shadow />} />
           <Route path="/spiritual" element={<Spiritual />} />
+          <Route path="/groceries" element={<Groceries />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
       </main>
