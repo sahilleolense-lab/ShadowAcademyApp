@@ -92,7 +92,7 @@ export default function Finance() {
 
 const styles = {
   page: {
-    maxWidth: "1280px",
+    maxWidth: "1380px",
     margin: "0 auto",
   },
   banner: {

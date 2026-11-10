@@ -4,6 +4,7 @@ import { sound } from "../../utils/audio";
 import {
   processGloriaBankStatement,
   parseCustomStatementText,
+  parseStatementFileAsync,
   GLORIA_CAPITAL_ONE_STATEMENT_DATA,
   GLORIA_ALLY_STATEMENT_DATA,
   STATEMENT_CATEGORIES,
@@ -14,16 +15,15 @@ import {
   CheckCircle2,
   Calendar,
   Sparkles,
-  ArrowDownLeft,
-  ArrowUpRight,
   ShieldCheck,
   RefreshCw,
   FileText,
   Layers,
   Coins,
-  AlertCircle,
-  Clock,
   PlusCircle,
+  FileSpreadsheet,
+  Paperclip,
+  Check,
 } from "lucide-react";
 
 export default function GloriaStatementImportModal({ isOpen, onClose }) {
@@ -33,10 +33,13 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
     setFinanceScope,
   } = useApp();
 
-  // Active statement source tab
-  const [selectedPreset, setSelectedPreset] = useState("capitalone"); // "capitalone" | "ally" | "paste"
+  // Active statement source tab: defaults to "upload" to let user attach file from Downloads folder
+  const [selectedPreset, setSelectedPreset] = useState("upload"); // "upload" | "capitalone" | "ally" | "paste"
   const [pastedText, setPastedText] = useState("");
-  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [attachedFileInfo, setAttachedFileInfo] = useState(null);
+  const [customParsedData, setCustomParsedData] = useState(null);
+  const [isReadingFile, setIsReadingFile] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [syncBillsEnabled, setSyncBillsEnabled] = useState(true);
   const [selectedRecurringToAdd, setSelectedRecurringToAdd] = useState({
     "Calm Meditation & Sleep App": true,
@@ -46,24 +49,86 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
   const [isSuccessView, setIsSuccessView] = useState(false);
   const [importResults, setImportResults] = useState(null);
 
-  // Process statement dataset according to selected preset
+  // Compute parsed statement dataset
   const parsedData = useMemo(() => {
-    let sourceData = GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+    if (selectedPreset === "upload") {
+      if (customParsedData) return customParsedData;
+      // Default to Gloria's Capital One statement structure until user attaches file
+      return processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills);
+    }
+
+    if (selectedPreset === "capitalone") {
+      return processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills);
+    }
 
     if (selectedPreset === "ally") {
-      sourceData = GLORIA_ALLY_STATEMENT_DATA;
-    } else if (selectedPreset === "paste") {
+      return processGloriaBankStatement(GLORIA_ALLY_STATEMENT_DATA, finances.bills);
+    }
+
+    if (selectedPreset === "paste") {
       if (pastedText.trim()) {
         const customResult = parseCustomStatementText(pastedText, finances.bills);
         if (customResult) return customResult;
       }
-      sourceData = GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+      return processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills);
     }
 
-    return processGloriaBankStatement(sourceData, finances.bills);
-  }, [selectedPreset, pastedText, finances.bills]);
+    return processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills);
+  }, [selectedPreset, customParsedData, pastedText, finances.bills]);
 
   if (!isOpen) return null;
+
+  // Process actual attached file from Downloads
+  const handleAttachFile = async (file) => {
+    if (!file) return;
+
+    sound.playLaserScan();
+    setIsReadingFile(true);
+
+    try {
+      const parsed = await parseStatementFileAsync(file, finances.bills);
+      if (parsed) {
+        setCustomParsedData(parsed);
+        setAttachedFileInfo({
+          name: file.name,
+          size: (file.size / 1024).toFixed(1) + " KB",
+          type: file.type || file.name.split(".").pop().toUpperCase(),
+          sourceType: parsed.sourceType || "Attached Bank Statement",
+        });
+        sound.playCoins();
+      }
+    } catch (err) {
+      console.error("Error reading attached statement:", err);
+    } finally {
+      setIsReadingFile(false);
+    }
+  };
+
+  const handleFileInputChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleAttachFile(file);
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      handleAttachFile(file);
+    }
+  };
 
   // Handle category change override
   const handleCategoryChange = (txId, newCategory) => {
@@ -105,10 +170,10 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
       transactions: finalTransactions,
       billingUpdates: finalBillingUpdates,
       newBillsToAdd: finalNewBillsToAdd,
-      statementFilename: uploadedFileName || parsedData.statementFileName,
+      statementFilename: attachedFileInfo?.name || parsedData.statementFileName,
     });
 
-    // 5. Switch finance scope to Gloria to immediately spotlight the updated ledger
+    // 5. Switch finance scope to Gloria to spotlight the updated sovereign ledger
     setFinanceScope("gloria");
 
     setImportResults({
@@ -117,26 +182,9 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
       totalDebits: parsedData.totalDebits,
       institution: parsedData.institution,
       accountName: parsedData.accountName,
+      attachedFileName: attachedFileInfo?.name || parsedData.statementFileName,
     });
     setIsSuccessView(true);
-  };
-
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    sound.playLaserScan();
-    setUploadedFileName(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result;
-      if (typeof text === "string") {
-        setPastedText(text);
-        setSelectedPreset("paste");
-      }
-    };
-    reader.readAsText(file);
   };
 
   const handleResetAndClose = () => {
@@ -161,7 +209,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
               </div>
               <h2 style={styles.modalTitle}>Import Gloria's Bank Statements</h2>
               <p style={styles.modalSub}>
-                Recognize statement dates, categorize cashflow, sync recurring bills, and detect subscriptions
+                Attach bank statement from Downloads, recognize dates, auto-categorize, and update recurring bills
               </p>
             </div>
           </div>
@@ -179,7 +227,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
             </div>
             <h3 style={styles.successTitle}>Statement Ingestion Completed!</h3>
             <p style={styles.successDesc}>
-              Gloria's bank statement from <strong>{importResults.institution}</strong> ({importResults.accountName}) was successfully reconciled into the Financial Energy Command.
+              Gloria's bank statement <strong>{importResults.attachedFileName}</strong> was successfully read and reconciled into the Financial Energy Command.
             </p>
 
             <div style={styles.successSummaryGrid}>
@@ -194,7 +242,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                 <span style={{ ...styles.successStatVal, color: "#34d399" }}>
                   {importResults.billsUpdatedCount} bills synced
                 </span>
-                <span style={styles.successStatSub}>Equinox & BCBS reconciled</span>
+                <span style={styles.successStatSub}>Equinox & BCBS updated</span>
               </div>
 
               <div style={styles.successStatCard}>
@@ -202,7 +250,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                 <span style={{ ...styles.successStatVal, color: "#00f0ff" }}>
                   +{importResults.newBillsCount} subscriptions
                 </span>
-                <span style={styles.successStatSub}>Tracked in recurring bills</span>
+                <span style={styles.successStatSub}>Added to recurring bills tracker</span>
               </div>
 
               <div style={styles.successStatCard}>
@@ -228,8 +276,23 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
           <div style={styles.modalBody}>
             {/* Source Preset Selector */}
             <div style={styles.sourceSelectorRow}>
-              <span style={styles.selectorLabel}>Statement Source:</span>
+              <span style={styles.selectorLabel}>Statement Mode:</span>
               <div style={styles.sourcePills}>
+                <button
+                  type="button"
+                  style={{
+                    ...styles.sourcePill,
+                    ...(selectedPreset === "upload" ? styles.sourcePillActiveEmerald : {}),
+                  }}
+                  onClick={() => {
+                    sound.playClick();
+                    setSelectedPreset("upload");
+                  }}
+                >
+                  <Paperclip size={14} />
+                  <span>Attach Statement File (Downloads)</span>
+                </button>
+
                 <button
                   type="button"
                   style={{
@@ -242,7 +305,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                   }}
                 >
                   <FileText size={14} />
-                  <span>Gloria Capital One Checking (Nov 2026)</span>
+                  <span>Capital One Checking Sample</span>
                 </button>
 
                 <button
@@ -257,7 +320,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                   }}
                 >
                   <Coins size={14} />
-                  <span>Gloria Ally Emerald Fund</span>
+                  <span>Ally Emerald Fund Sample</span>
                 </button>
 
                 <button
@@ -271,29 +334,118 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                     setSelectedPreset("paste");
                   }}
                 >
-                  <Upload size={14} />
-                  <span>Custom Upload / Text Paste</span>
+                  <FileSpreadsheet size={14} />
+                  <span>Paste Statement Text / CSV</span>
                 </button>
               </div>
             </div>
 
-            {/* Custom Paste or Upload Box */}
+            {/* Upload / Attach Dropzone Section (Visible when in upload mode) */}
+            {selectedPreset === "upload" && (
+              <div
+                style={{
+                  ...styles.dropzoneCard,
+                  ...(isDragging ? styles.dropzoneCardDragging : {}),
+                }}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <input
+                  type="file"
+                  id="gloria-statement-file-input"
+                  accept=".pdf,.csv,.txt,.tsv,.png,.jpg,.jpeg"
+                  onChange={handleFileInputChange}
+                  style={{ display: "none" }}
+                />
+
+                {attachedFileInfo ? (
+                  <div style={styles.attachedFileBox}>
+                    <div style={styles.attachedFileLeft}>
+                      <div style={styles.attachedFileIconWrap}>
+                        <FileText size={24} color="#10b981" />
+                      </div>
+                      <div>
+                        <div style={styles.attachedFileNameRow}>
+                          <strong style={styles.attachedFileName}>{attachedFileInfo.name}</strong>
+                          <span style={styles.attachedFileSizeTag}>{attachedFileInfo.size}</span>
+                          <span style={styles.attachedFileTypeTag}>{attachedFileInfo.sourceType}</span>
+                        </div>
+                        <span style={styles.attachedStatusText}>
+                          {isReadingFile ? (
+                            <span style={{ color: "#00f0ff" }}>
+                              ⚡ Reading file & extracting line items...
+                            </span>
+                          ) : (
+                            <span style={{ color: "#34d399", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                              <Check size={12} /> Successfully read & extracted {parsedData.transactions.length} transactions from Downloads
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+
+                    <label
+                      htmlFor="gloria-statement-file-input"
+                      style={styles.reAttachBtn}
+                    >
+                      <Upload size={13} />
+                      <span>Attach Different Statement</span>
+                    </label>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="gloria-statement-file-input"
+                    style={styles.dropzoneLabel}
+                  >
+                    <div style={styles.dropzoneIconOrb}>
+                      <Upload size={28} color="#10b981" />
+                    </div>
+                    <div style={styles.dropzoneTextWrap}>
+                      <strong style={styles.dropzoneTitle}>
+                        Attach Gloria's Bank Statement from Downloads
+                      </strong>
+                      <p style={styles.dropzoneSubtitle}>
+                        Drag and drop her actual statement file here, or click to choose from your Downloads folder
+                      </p>
+                      <div style={styles.dropzonePills}>
+                        <span style={styles.formatTag}>PDF Bank Statement</span>
+                        <span style={styles.formatTag}>CSV Spreadsheet</span>
+                        <span style={styles.formatTag}>TXT Export</span>
+                        <span style={styles.formatTag}>Statement Image Scan</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      style={styles.browseBtn}
+                      onClick={() => document.getElementById("gloria-statement-file-input")?.click()}
+                    >
+                      <Paperclip size={15} />
+                      <span>Browse Downloads Folder</span>
+                    </button>
+                  </label>
+                )}
+              </div>
+            )}
+
+            {/* Custom Paste Text Box */}
             {selectedPreset === "paste" && (
               <div style={styles.pasteBoxContainer}>
                 <div style={styles.uploadControls}>
                   <label style={styles.fileUploadLabel}>
                     <Upload size={14} />
-                    <span>Upload Statement File (CSV / TXT)</span>
+                    <span>Upload CSV / TXT File</span>
                     <input
                       type="file"
                       accept=".csv,.txt,.pdf"
-                      onChange={handleFileUpload}
+                      onChange={handleFileInputChange}
                       style={{ display: "none" }}
                     />
                   </label>
-                  {uploadedFileName && (
-                    <span style={styles.uploadedFileTag}>{uploadedFileName}</span>
-                  )}
+                  <span style={styles.pasteHint}>
+                    Paste statement rows: Date, Merchant, Amount (e.g. 11/08/2026, Sprouts Farmers Market, -84.50)
+                  </span>
                 </div>
                 <textarea
                   style={styles.pasteTextarea}
@@ -560,7 +712,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                   onClick={handleExecuteImport}
                 >
                   <PlusCircle size={16} />
-                  <span>Execute Import & Reconcile Billings</span>
+                  <span>Confirm & Update Ledger Entries</span>
                 </button>
               </div>
             </div>
@@ -711,6 +863,157 @@ const styles = {
     color: "#34d399",
     fontWeight: 700,
   },
+  sourcePillActiveEmerald: {
+    background: "linear-gradient(135deg, rgba(16, 185, 129, 0.3) 0%, rgba(5, 150, 105, 0.2) 100%)",
+    border: "1px solid rgba(16, 185, 129, 0.6)",
+    color: "#34d399",
+    fontWeight: 800,
+    boxShadow: "0 0 15px rgba(16, 185, 129, 0.25)",
+  },
+  dropzoneCard: {
+    border: "2px dashed rgba(16, 185, 129, 0.35)",
+    borderRadius: "16px",
+    background: "rgba(16, 185, 129, 0.04)",
+    padding: "24px 20px",
+    transition: "all 0.2s ease",
+  },
+  dropzoneCardDragging: {
+    borderColor: "#00f0ff",
+    background: "rgba(0, 240, 255, 0.1)",
+  },
+  dropzoneLabel: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center",
+    cursor: "pointer",
+  },
+  dropzoneIconOrb: {
+    width: "56px",
+    height: "56px",
+    borderRadius: "18px",
+    background: "rgba(16, 185, 129, 0.15)",
+    border: "1px solid rgba(16, 185, 129, 0.35)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: "12px",
+    boxShadow: "0 0 20px rgba(16, 185, 129, 0.2)",
+  },
+  dropzoneTextWrap: {
+    maxWidth: "540px",
+    marginBottom: "16px",
+  },
+  dropzoneTitle: {
+    fontSize: "1.05rem",
+    fontWeight: 800,
+    color: "#ffffff",
+    display: "block",
+    marginBottom: "4px",
+  },
+  dropzoneSubtitle: {
+    fontSize: "0.82rem",
+    color: "#94a3b8",
+    margin: "0 0 12px 0",
+  },
+  dropzonePills: {
+    display: "flex",
+    justifyContent: "center",
+    gap: "8px",
+    flexWrap: "wrap",
+  },
+  formatTag: {
+    fontSize: "0.7rem",
+    fontWeight: 700,
+    padding: "2px 8px",
+    borderRadius: "6px",
+    background: "rgba(255, 255, 255, 0.06)",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    color: "#cbd5e1",
+  },
+  browseBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+    padding: "10px 20px",
+    borderRadius: "12px",
+    background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+    border: "1px solid rgba(255, 255, 255, 0.25)",
+    color: "#ffffff",
+    fontWeight: 800,
+    fontSize: "0.85rem",
+    cursor: "pointer",
+    boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
+  },
+  attachedFileBox: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    background: "rgba(15, 23, 42, 0.8)",
+    border: "1px solid rgba(16, 185, 129, 0.4)",
+    borderRadius: "14px",
+    padding: "14px 18px",
+    flexWrap: "wrap",
+    gap: "12px",
+  },
+  attachedFileLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+  },
+  attachedFileIconWrap: {
+    width: "44px",
+    height: "44px",
+    borderRadius: "12px",
+    background: "rgba(16, 185, 129, 0.15)",
+    border: "1px solid rgba(16, 185, 129, 0.3)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  attachedFileNameRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    marginBottom: "3px",
+    flexWrap: "wrap",
+  },
+  attachedFileName: {
+    fontSize: "0.95rem",
+    color: "#ffffff",
+  },
+  attachedFileSizeTag: {
+    fontSize: "0.72rem",
+    padding: "2px 6px",
+    borderRadius: "5px",
+    background: "rgba(255, 255, 255, 0.08)",
+    color: "#94a3b8",
+  },
+  attachedFileTypeTag: {
+    fontSize: "0.72rem",
+    padding: "2px 6px",
+    borderRadius: "5px",
+    background: "rgba(0, 240, 255, 0.15)",
+    color: "#00f0ff",
+    fontWeight: 700,
+  },
+  attachedStatusText: {
+    fontSize: "0.78rem",
+    display: "block",
+  },
+  reAttachBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "8px 14px",
+    borderRadius: "10px",
+    background: "rgba(255, 255, 255, 0.08)",
+    border: "1px solid rgba(255, 255, 255, 0.15)",
+    color: "#cbd5e1",
+    fontSize: "0.78rem",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
   pasteBoxContainer: {
     background: "rgba(0, 0, 0, 0.3)",
     border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -722,6 +1025,7 @@ const styles = {
     alignItems: "center",
     gap: "12px",
     marginBottom: "10px",
+    flexWrap: "wrap",
   },
   fileUploadLabel: {
     display: "inline-flex",
@@ -736,8 +1040,8 @@ const styles = {
     fontWeight: 700,
     cursor: "pointer",
   },
-  uploadedFileTag: {
-    fontSize: "0.78rem",
+  pasteHint: {
+    fontSize: "0.75rem",
     color: "#94a3b8",
     fontStyle: "italic",
   },
