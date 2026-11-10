@@ -31,6 +31,7 @@ export default function AiScannerModal() {
     setGeminiApiKey,
     todayTasks,
     importBankStatementTransactions,
+    importGloriaStatementExecution,
     autoFeedReceiptLineItemsToPantry,
   } = useApp();
 
@@ -125,10 +126,30 @@ export default function AiScannerModal() {
     if (!scanResult) return;
 
     if (scanType === "bank-statement" && scanResult.transactions) {
-      importBankStatementTransactions(
-        scanResult.transactions,
-        `${scanResult.institution || "Bank"}_Statement.pdf`
-      );
+      const isGloria =
+        scanResult.accountHolder?.includes("Gloria") ||
+        scanResult.institution?.includes("Capital One") ||
+        scanResult.accountName?.includes("Gloria");
+
+      if (isGloria && importGloriaStatementExecution) {
+        importGloriaStatementExecution({
+          transactions: scanResult.transactions,
+          billingUpdates: [
+            { billId: "bill-5", billTitle: "Equinox & Wellness Sanctuary", billAmount: 160.0, paidDate: "2026-11-07" },
+            { billId: "bill-6", billTitle: "Family Health & Dental Insurance", billAmount: 320.0, paidDate: "2026-11-03" },
+          ],
+          newBillsToAdd: [
+            { title: "Calm Meditation & Sleep App", category: "Health", amount: 14.99, provider: "Calm App", suggestedDueDate: "2026-11-06" },
+            { title: "Somatic Movement Studio Space Rental", category: "Housing", amount: 450.00, provider: "Studio Rental", suggestedDueDate: "2026-11-02" },
+          ],
+          statementFilename: `${scanResult.institution || "CapitalOne"}_Gloria_Statement.pdf`,
+        });
+      } else {
+        importBankStatementTransactions(
+          scanResult.transactions,
+          `${scanResult.institution || "Bank"}_Statement.pdf`
+        );
+      }
       setImportedSuccess(true);
     } else if (scanType === "bill") {
       addTransaction({

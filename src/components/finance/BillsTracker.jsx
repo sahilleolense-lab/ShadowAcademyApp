@@ -1,18 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { sound } from "../../utils/audio";
+import GloriaStatementImportModal from "./GloriaStatementImportModal";
 import {
-  Receipt,
   Calendar,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
   ArrowRight,
   ScanLine,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 export default function BillsTracker() {
   const { scopedFinances, payBill, setIsScannerOpen } = useApp();
+  const [isGloriaImportOpen, setIsGloriaImportOpen] = useState(false);
 
   const userBills = scopedFinances.bills;
 
@@ -35,17 +36,43 @@ export default function BillsTracker() {
           </p>
         </div>
 
-        <button
-          style={styles.scanBillBtn}
-          onClick={() => {
-            sound.playLaserScan();
-            setIsScannerOpen(true);
-          }}
-          title="Scan a physical or digital bill with AI"
-        >
-          <ScanLine size={14} />
-          <span>Scan Bill with AI</span>
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "10px 16px",
+              borderRadius: "12px",
+              background: "rgba(16, 185, 129, 0.15)",
+              border: "1px solid rgba(16, 185, 129, 0.35)",
+              color: "#34d399",
+              fontWeight: 700,
+              fontSize: "0.82rem",
+              cursor: "pointer",
+            }}
+            onClick={() => {
+              sound.playClick();
+              setIsGloriaImportOpen(true);
+            }}
+            title="Import Gloria's bank statement to auto-update bills & discover recurring subscriptions"
+          >
+            <ShieldCheck size={14} />
+            <span>Reconcile with Gloria's Statement</span>
+          </button>
+
+          <button
+            style={styles.scanBillBtn}
+            onClick={() => {
+              sound.playLaserScan();
+              setIsScannerOpen(true);
+            }}
+            title="Scan a physical or digital bill with AI"
+          >
+            <ScanLine size={14} />
+            <span>Scan Bill with AI</span>
+          </button>
+        </div>
       </div>
 
       <div style={styles.billGrid}>
@@ -64,7 +91,7 @@ export default function BillsTracker() {
             >
               <div style={styles.cardTop}>
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", flexWrap: "wrap" }}>
                     <span style={styles.billCategory}>{bill.category}</span>
                     <span style={{
                       fontSize: "10px",
@@ -76,6 +103,23 @@ export default function BillsTracker() {
                     }}>
                       {bill.payer === "joint" ? "🏛️ Joint Shared" : `@${bill.payer || bill.userId}`}
                     </span>
+                    {bill.isAutoDetectedRecurring && (
+                      <span style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "3px",
+                        fontSize: "9px",
+                        fontWeight: "700",
+                        padding: "2px 5px",
+                        borderRadius: "5px",
+                        background: "rgba(0, 240, 255, 0.15)",
+                        color: "#00f0ff",
+                        border: "1px solid rgba(0, 240, 255, 0.3)",
+                      }}>
+                        <Sparkles size={9} />
+                        <span>Recurring Identified</span>
+                      </span>
+                    )}
                   </div>
                   <h4 style={styles.billTitle}>{bill.title}</h4>
                   <span style={styles.providerName}>{bill.provider}</span>
@@ -101,7 +145,8 @@ export default function BillsTracker() {
 
                 {isPaid ? (
                   <div style={styles.paidPill}>
-                    <CheckCircle2 size={13} /> Paid
+                    <CheckCircle2 size={13} />
+                    <span>{bill.lastPaidDate ? `Paid (${bill.lastPaidDate})` : "Paid"}</span>
                   </div>
                 ) : (
                   <button
@@ -118,6 +163,11 @@ export default function BillsTracker() {
           );
         })}
       </div>
+
+      <GloriaStatementImportModal
+        isOpen={isGloriaImportOpen}
+        onClose={() => setIsGloriaImportOpen(false)}
+      />
     </div>
   );
 }

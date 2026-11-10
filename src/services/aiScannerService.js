@@ -164,6 +164,37 @@ export class AiScannerService {
     const today = new Date().toISOString().split("T")[0];
 
     if (scanType === "bank-statement") {
+      const isGloria = filename.includes("gloria") || filename.includes("capital") || filename.includes("ally");
+      if (isGloria) {
+        return {
+          type: "bank-statement",
+          institution: "Capital One Banking",
+          accountHolder: "Gloria Sovereign",
+          accountName: "Gloria Sovereign Checking",
+          statementPeriod: "Nov 01, 2026 – Nov 09, 2026",
+          endingBalance: 5210.00,
+          totalIncome: 3800.00,
+          totalSpend: 1156.39,
+          transactions: [
+            { date: "2026-11-08", merchant: "Sprouts Farmers Market #204", category: "Food & Groceries", amount: -84.50, type: "expense", userId: "gloria" },
+            { date: "2026-11-07", merchant: "Equinox Sports Club & Sanctuary", category: "Health & Wellness", amount: -160.00, type: "expense", userId: "gloria", matchedBillId: "bill-5", matchedBillTitle: "Equinox & Wellness Sanctuary", willUpdateBillToPaid: true },
+            { date: "2026-11-06", merchant: "Calm Meditation & Sleep App", category: "Tech & Subscriptions", amount: -14.99, type: "expense", userId: "gloria", isRecurringCandidate: true, recurrenceInterval: "Monthly" },
+            { date: "2026-11-05", merchant: "Whole Foods Market #10291", category: "Food & Groceries", amount: -62.40, type: "expense", userId: "gloria" },
+            { date: "2026-11-04", merchant: "Direct Deposit - Somatic Consulting Retainer", category: "Professional Income", amount: 3800.00, type: "income", userId: "gloria" },
+            { date: "2026-11-03", merchant: "Blue Cross Blue Shield Health Insurance", category: "Health & Wellness", amount: -320.00, type: "expense", userId: "gloria", matchedBillId: "bill-6", matchedBillTitle: "Family Health & Dental Insurance", willUpdateBillToPaid: true },
+            { date: "2026-11-02", merchant: "Somatic Movement Studio Space Rental", category: "Housing & Living", amount: -450.00, type: "expense", userId: "gloria", isRecurringCandidate: true, recurrenceInterval: "Monthly" },
+            { date: "2026-11-01", merchant: "Aesop Clean Botanicals Skincare", category: "Personal Care & Botanicals", amount: -48.00, type: "expense", userId: "gloria" },
+          ],
+          subscriptionsDetected: [
+            "Equinox Sanctuary ($160.00/mo)",
+            "Blue Cross Blue Shield ($320.00/mo)",
+            "Calm Meditation App ($14.99/mo)",
+            "Somatic Movement Studio ($450.00/mo)"
+          ],
+          aiSummary: "Gloria Sovereign Statement: +$3,800.00 retainers indexed. Equinox & BCBS bills auto-reconciled. 2 new recurring subscriptions flagged.",
+        };
+      }
+
       const isChase = filename.includes("chase");
       const institution = isChase ? "Chase Bank" : "Silicon Valley Premier Bank";
       return {

@@ -1,16 +1,14 @@
 import React, { useState, useMemo } from "react";
 import { useApp } from "../../context/AppContext";
 import { sound } from "../../utils/audio";
+import GloriaStatementImportModal from "./GloriaStatementImportModal";
 import {
   FileText,
   CheckCircle2,
   AlertCircle,
   Upload,
   Search,
-  Filter,
-  Eye,
   Camera,
-  Sparkles,
   ArrowDownLeft,
   ArrowUpRight,
   ChevronDown,
@@ -18,6 +16,8 @@ import {
   Receipt,
   Check,
   X,
+  ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 
 export default function BankReconciliationLedger() {
@@ -34,6 +34,7 @@ export default function BankReconciliationLedger() {
   const [selectedTxForReceipt, setSelectedTxForReceipt] = useState(null);
   const [expandedTxId, setExpandedTxId] = useState(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isGloriaImportOpen, setIsGloriaImportOpen] = useState(false);
 
   // Filtered transactions
   const filteredTransactions = useMemo(() => {
@@ -149,16 +150,37 @@ export default function BankReconciliationLedger() {
           </div>
         </div>
 
-        <button
-          style={styles.importBtn}
-          onClick={() => {
-            sound.playClick();
-            setIsImportModalOpen(true);
-          }}
-        >
-          <Upload size={15} />
-          <span>Import Bank Statement</span>
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            style={{
+              ...styles.importBtn,
+              background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+              border: "1px solid rgba(255, 255, 255, 0.25)",
+              color: "#ffffff",
+              boxShadow: "0 4px 15px rgba(16, 185, 129, 0.35)",
+            }}
+            onClick={() => {
+              sound.playClick();
+              setIsGloriaImportOpen(true);
+            }}
+            title="Import Gloria's Capital One & Ally statements with date recognition and billing updates"
+          >
+            <ShieldCheck size={16} />
+            <span>Import Gloria's Statement</span>
+          </button>
+
+          <button
+            style={styles.importBtn}
+            onClick={() => {
+              sound.playClick();
+              setIsImportModalOpen(true);
+            }}
+            title="Open general bank statement feeder"
+          >
+            <Upload size={15} />
+            <span>All Statements Feed</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics Row */}
@@ -322,6 +344,48 @@ export default function BankReconciliationLedger() {
                       </span>
                     )}
 
+                    {tx.matchedBillTitle && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          padding: "3px 8px",
+                          borderRadius: "6px",
+                          background: "rgba(16, 185, 129, 0.18)",
+                          border: "1px solid rgba(16, 185, 129, 0.35)",
+                          color: "#34d399",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                        }}
+                        title={`Synchronized with recurring bill: ${tx.matchedBillTitle}`}
+                      >
+                        <CheckCircle2 size={11} color="#10b981" />
+                        <span>Auto-Paid Bill: {tx.matchedBillTitle}</span>
+                      </span>
+                    )}
+
+                    {tx.isRecurringCandidate && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          padding: "3px 8px",
+                          borderRadius: "6px",
+                          background: "rgba(0, 240, 255, 0.12)",
+                          border: "1px solid rgba(0, 240, 255, 0.3)",
+                          color: "#00f0ff",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                        }}
+                        title={`Identified Recurring Subscription (${tx.recurrenceInterval || "Monthly"})`}
+                      >
+                        <RefreshCw size={11} color="#00f0ff" />
+                        <span>Recurring ({tx.recurrenceInterval || "Monthly"})</span>
+                      </span>
+                    )}
+
                     {hasLineItems && (
                       <button
                         style={styles.lineItemsToggle}
@@ -471,13 +535,17 @@ export default function BankReconciliationLedger() {
               <button
                 type="button"
                 style={styles.importCardBtn}
-                onClick={() => handleImportSampleStatement("capitalone")}
+                onClick={() => {
+                  sound.playClick();
+                  setIsImportModalOpen(false);
+                  setIsGloriaImportOpen(true);
+                }}
               >
                 <div style={styles.bankBadgeCapOne}>CAPITAL ONE</div>
                 <div>
-                  <strong style={styles.bankTitle}>Gloria's Capital One Statement</strong>
+                  <strong style={styles.bankTitle}>Gloria's Capital One Statement (Full Audit)</strong>
                   <p style={styles.bankSub}>
-                    Ingests Sprouts Farmers Market (-$74.35) & Equinox (-$160.00)
+                    Ingests full Nov 2026 statement, recognizes dates, updates Equinox & BCBS bills to PAID, identifies recurring subscriptions
                   </p>
                 </div>
               </button>
@@ -485,6 +553,12 @@ export default function BankReconciliationLedger() {
           </div>
         </div>
       )}
+
+      {/* Modal: Gloria Sovereign Statement Ingestion */}
+      <GloriaStatementImportModal
+        isOpen={isGloriaImportOpen}
+        onClose={() => setIsGloriaImportOpen(false)}
+      />
     </div>
   );
 }

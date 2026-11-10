@@ -6,11 +6,13 @@ import BudgetsList from "../components/finance/BudgetsList";
 import BankReconciliationLedger from "../components/finance/BankReconciliationLedger";
 import AddTransactionModal from "../components/finance/AddTransactionModal";
 import AddQuestModal from "../components/common/AddQuestModal";
-import { Coins, Plus } from "lucide-react";
+import GloriaStatementImportModal from "../components/finance/GloriaStatementImportModal";
+import { Coins, Plus, ShieldCheck } from "lucide-react";
 
 export default function Finance() {
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const [isGloriaImportOpen, setIsGloriaImportOpen] = useState(false);
 
   return (
     <div style={styles.page}>
@@ -31,10 +33,27 @@ export default function Finance() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Finance Quest</span>
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            style={{
+              ...styles.addQuestBtn,
+              background: "rgba(16, 185, 129, 0.15)",
+              border: "1px solid rgba(16, 185, 129, 0.35)",
+              color: "#34d399",
+              boxShadow: "none",
+            }}
+            onClick={() => setIsGloriaImportOpen(true)}
+            title="Import Gloria's Capital One Statement with date recognition & billing sync"
+          >
+            <ShieldCheck size={16} />
+            <span>Import Gloria's Statement</span>
+          </button>
+
+          <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
+            <Plus size={16} />
+            <span>New Finance Quest</span>
+          </button>
+        </div>
       </div>
 
       {/* Scope Selector: Joint Treasury | Sahil | Gloria | Evelyn | Charlee */}
@@ -61,6 +80,11 @@ export default function Finance() {
         isOpen={isAddQuestOpen}
         onClose={() => setIsAddQuestOpen(false)}
         defaultSphereId="finance"
+      />
+
+      <GloriaStatementImportModal
+        isOpen={isGloriaImportOpen}
+        onClose={() => setIsGloriaImportOpen(false)}
       />
     </div>
   );
