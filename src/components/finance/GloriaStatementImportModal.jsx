@@ -86,8 +86,6 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
     );
   }, [selectedPreset, pastedText, finances.bills, activeUserId]);
 
-  if (!isOpen) return null;
-
   // Process multiple attached files from Mac Downloads
   const handleAttachFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -304,6 +302,8 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
     setQueuedStatements([]);
     onClose();
   };
+
+  if (!isOpen) return null;
 
   return (
     <div style={styles.backdrop} onClick={handleResetAndClose}>
