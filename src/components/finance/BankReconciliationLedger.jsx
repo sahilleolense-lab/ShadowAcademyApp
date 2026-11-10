@@ -163,10 +163,10 @@ export default function BankReconciliationLedger() {
               sound.playClick();
               setIsGloriaImportOpen(true);
             }}
-            title="Import Gloria's Capital One & Ally statements with date recognition and billing updates"
+            title="Upload bank statements with auto date recognition, owner identification and billing updates"
           >
             <ShieldCheck size={16} />
-            <span>Import Gloria's Statement</span>
+            <span>Upload Statements</span>
           </button>
 
           <button

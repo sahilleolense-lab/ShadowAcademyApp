@@ -911,41 +911,87 @@ export function AppProvider({ children }) {
     return newTxs;
   };
 
-  // Import Gloria's Bank Statement with full date recognition, bill status sync & recurring subscription tracking
-  const importGloriaStatementExecution = ({
+  // Universal Bank Statement Ingestion: Handles single or multiple statements for Sahil and Gloria
+  const importStatementsExecution = ({
+    statements = [],
     transactions = [],
     billingUpdates = [],
     newBillsToAdd = [],
-    statementFilename = "CapitalOne_Gloria_Checking_Nov2026.pdf",
+    statementFilename = "Bank_Statement.pdf",
+    detectedUser = null,
   }) => {
+    let allTransactions = [...transactions];
+    let allBillingUpdates = [...billingUpdates];
+    let allNewBills = [...newBillsToAdd];
+    let filenames = [statementFilename];
+
+    if (statements.length > 0) {
+      allTransactions = [];
+      allBillingUpdates = [];
+      allNewBills = [];
+      filenames = [];
+
+      statements.forEach((stmt, sIdx) => {
+        const sName = stmt.fileName || stmt.statementFileName || `Statement_${sIdx + 1}.pdf`;
+        filenames.push(sName);
+        const ownerId = stmt.detectedOwner?.userId || stmt.userId || detectedUser || activeUserId;
+
+        (stmt.parsedData?.transactions || stmt.transactions || []).forEach((t, tIdx) => {
+          allTransactions.push({
+            ...t,
+            id: t.id || `tx-stmt-${Date.now()}-${sIdx}-${tIdx}`,
+            userId: t.userId || ownerId,
+            statementRef: sName,
+          });
+        });
+
+        (stmt.parsedData?.billingUpdates || stmt.billingUpdates || []).forEach((b) => {
+          allBillingUpdates.push(b);
+        });
+
+        (stmt.parsedData?.newlyIdentifiedRecurringBills || stmt.newBillsToAdd || []).forEach((nb) => {
+          allNewBills.push({
+            ...nb,
+            userId: nb.userId || ownerId,
+            payer: nb.payer || nb.userId || ownerId,
+          });
+        });
+      });
+    }
+
     setFinances((prev) => {
       // 1. Process imported transactions
-      const newTxs = transactions.map((t, idx) => ({
-        id: t.id || "tx-gloria-stmt-" + Date.now() + "-" + idx,
-        userId: "gloria",
-        date: t.date || todayStr,
-        merchant: t.merchant,
-        category: t.category || "General",
-        amount: parseFloat(t.amount) || 0,
-        type: t.amount > 0 ? "income" : "expense",
-        status: "cleared",
-        account: t.account || "Capital One Checking •••9012",
-        importedFrom: "bank_statement",
-        reconciliationStatus:
-          t.reconciliationStatus || (t.category === "Food & Groceries" ? "pending_receipt" : "cleared"),
-        statementRef: statementFilename,
-        notes: t.notes || `Gloria statement item from ${statementFilename}`,
-        lineItems: t.lineItems || [],
-        isRecurringCandidate: !!t.isRecurringCandidate,
-        recurrenceInterval: t.recurrenceInterval || null,
-        recurringConfidence: t.recurringConfidence || null,
-        matchedBillId: t.matchedBillId || null,
-        matchedBillTitle: t.matchedBillTitle || null,
-      }));
+      const newTxs = allTransactions.map((t, idx) => {
+        const txOwner = t.userId || detectedUser || activeUserId;
+        return {
+          id: t.id || "tx-stmt-" + Date.now() + "-" + idx,
+          userId: txOwner,
+          date: t.date || todayStr,
+          merchant: t.merchant,
+          category: t.category || "General",
+          amount: parseFloat(t.amount) || 0,
+          type: t.amount > 0 ? "income" : "expense",
+          status: "cleared",
+          account:
+            t.account ||
+            (txOwner === "gloria" ? "Capital One Checking •••9012" : "Chase Premier Checking •••4821"),
+          importedFrom: "bank_statement",
+          reconciliationStatus:
+            t.reconciliationStatus || (t.category === "Food & Groceries" ? "pending_receipt" : "cleared"),
+          statementRef: t.statementRef || filenames.join(", "),
+          notes: t.notes || `Statement transaction from ${filenames.join(", ")}`,
+          lineItems: t.lineItems || [],
+          isRecurringCandidate: !!t.isRecurringCandidate,
+          recurrenceInterval: t.recurrenceInterval || null,
+          recurringConfidence: t.recurringConfidence || null,
+          matchedBillId: t.matchedBillId || null,
+          matchedBillTitle: t.matchedBillTitle || null,
+        };
+      });
 
-      // 2. Update bills that were paid in this statement
+      // 2. Update bills that were paid
       const updatedBills = prev.bills.map((b) => {
-        const updateMatch = billingUpdates.find((u) => u.billId === b.id);
+        const updateMatch = allBillingUpdates.find((u) => u.billId === b.id);
         if (updateMatch) {
           return {
             ...b,
@@ -957,23 +1003,26 @@ export function AppProvider({ children }) {
         return b;
       });
 
-      // 3. Add newly identified recurring bills approved for tracking
-      const addedBills = newBillsToAdd.map((nb, i) => ({
-        id: "bill-rec-" + Date.now() + "-" + i,
-        userId: "gloria",
-        payer: "gloria",
-        title: nb.title,
-        category: nb.category || "Health",
-        amount: parseFloat(nb.amount) || 0,
-        dueDate: nb.suggestedDueDate || todayStr,
-        status: "paid", // Verified paid in imported statement
-        autoPay: true,
-        provider: nb.provider || nb.title,
-        accountNumber: "•••-9012",
-        split: "Gloria Personal Sanctuary",
-        lastPaidDate: nb.suggestedDueDate || todayStr,
-        isAutoDetectedRecurring: true,
-      }));
+      // 3. Add newly identified recurring bills
+      const addedBills = allNewBills.map((nb, i) => {
+        const billOwner = nb.userId || nb.payer || detectedUser || activeUserId;
+        return {
+          id: "bill-rec-" + Date.now() + "-" + i,
+          userId: billOwner,
+          payer: billOwner,
+          title: nb.title,
+          category: nb.category || "General",
+          amount: parseFloat(nb.amount) || 0,
+          dueDate: nb.suggestedDueDate || todayStr,
+          status: "paid",
+          autoPay: true,
+          provider: nb.provider || nb.title,
+          accountNumber: billOwner === "gloria" ? "•••-9012" : "•••-4821",
+          split: billOwner === "gloria" ? "Gloria Personal Sanctuary" : "Sahil Personal Engineering",
+          lastPaidDate: nb.suggestedDueDate || todayStr,
+          isAutoDetectedRecurring: true,
+        };
+      });
 
       return {
         ...prev,
@@ -983,16 +1032,21 @@ export function AppProvider({ children }) {
     });
 
     sound.playCoins();
-    awardXp(50);
+    awardXp(50 * Math.max(1, filenames.length));
     triggerConfetti();
 
     return {
       success: true,
-      transactionsCount: transactions.length,
-      billsUpdatedCount: billingUpdates.length,
-      newBillsCount: newBillsToAdd.length,
+      filesCount: filenames.length,
+      transactionsCount: allTransactions.length,
+      billsUpdatedCount: allBillingUpdates.length,
+      newBillsCount: allNewBills.length,
+      filenames,
     };
   };
+
+  const importGloriaStatementExecution = importStatementsExecution;
+
 
   // Auto-feed parsed grocery/food receipt line items directly into Environmental Living Pantry
   const autoFeedReceiptLineItemsToPantry = (lineItems, receiptName = "Receipt", txId = null) => {
@@ -1214,6 +1268,7 @@ export function AppProvider({ children }) {
         setFinanceScope,
         scopedFinances,
         importBankStatementTransactions,
+        importStatementsExecution,
         importGloriaStatementExecution,
         reconcileTransaction,
         autoFeedReceiptLineItemsToPantry,

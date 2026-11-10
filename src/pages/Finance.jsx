@@ -43,10 +43,10 @@ export default function Finance() {
               boxShadow: "none",
             }}
             onClick={() => setIsGloriaImportOpen(true)}
-            title="Import Gloria's Capital One Statement with date recognition & billing sync"
+            title="Upload bank statements with auto account-holder recognition & billing sync"
           >
             <ShieldCheck size={16} />
-            <span>Import Gloria's Statement</span>
+            <span>Upload Statements</span>
           </button>
 
           <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>

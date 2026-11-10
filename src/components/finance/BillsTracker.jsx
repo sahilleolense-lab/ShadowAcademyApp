@@ -55,10 +55,10 @@ export default function BillsTracker() {
               sound.playClick();
               setIsGloriaImportOpen(true);
             }}
-            title="Import Gloria's bank statement to auto-update bills & discover recurring subscriptions"
+            title="Import bank statements to auto-update bills & discover recurring subscriptions"
           >
             <ShieldCheck size={14} />
-            <span>Reconcile with Gloria's Statement</span>
+            <span>Reconcile with Statements</span>
           </button>
 
           <button

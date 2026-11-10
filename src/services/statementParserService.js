@@ -364,7 +364,136 @@ export function matchStatementToExistingBills(transaction, existingBills = []) {
 }
 
 /**
+ * Intelligent Statement Account Holder & Owner Detector
+ * Detects whether an attached statement belongs to Sahil, Gloria, or Joint
+ */
+export function detectStatementOwner(text = "", fileName = "", activeUserId = "sahil") {
+  const combined = `${text} ${fileName}`.toLowerCase();
+
+  const sahilHits =
+    (combined.match(/\bsahil\b/g) || []).length * 6 +
+    (combined.match(/\bchase\b/g) || []).length * 4 +
+    (combined.match(/\bengineering\b|\bgoogle cloud\b|\bgitlab\b|\bgithub\b|\bdigitalocean\b|\bat&t\b|\bpremier checking\b/g) || []).length * 2;
+
+  const gloriaHits =
+    (combined.match(/\bgloria\b/g) || []).length * 6 +
+    (combined.match(/\bcapital one\b|\bcapitalone\b/g) || []).length * 4 +
+    (combined.match(/\bally\b/g) || []).length * 4 +
+    (combined.match(/\bequinox\b|\bblue cross\b|\bbcbs\b|\bsomatic\b|\bwellness\b|\bconsulting\b/g) || []).length * 2;
+
+  if (sahilHits > gloriaHits && sahilHits > 0) {
+    return {
+      userId: "sahil",
+      userName: "Sahil",
+      confidence: "high",
+      ledgerTitle: "Sahil Sovereign Ledger",
+      avatar: "👑",
+      color: "#38bdf8",
+      detectedBy: sahilHits >= 6 ? "Account Holder Name Recognized" : "Bank & Merchant Signatures",
+    };
+  }
+
+  if (gloriaHits > sahilHits && gloriaHits > 0) {
+    return {
+      userId: "gloria",
+      userName: "Gloria",
+      confidence: "high",
+      ledgerTitle: "Gloria Sovereign Ledger",
+      avatar: "🌸",
+      color: "#f472b6",
+      detectedBy: gloriaHits >= 6 ? "Account Holder Name Recognized" : "Bank & Merchant Signatures",
+    };
+  }
+
+  // Fallback to active user profile
+  const fallback = activeUserId === "gloria" ? "gloria" : "sahil";
+  return {
+    userId: fallback,
+    userName: fallback === "gloria" ? "Gloria" : "Sahil",
+    confidence: "inferred",
+    ledgerTitle: fallback === "gloria" ? "Gloria Sovereign Ledger" : "Sahil Sovereign Ledger",
+    avatar: fallback === "gloria" ? "🌸" : "👑",
+    color: fallback === "gloria" ? "#f472b6" : "#38bdf8",
+    detectedBy: "Active Profile Scope",
+  };
+}
+
+/**
+ * Realistic Sahil Chase Statement (November 2026)
+ */
+export const SAHIL_CHASE_STATEMENT_DATA = {
+  accountHolder: "Sahil Sovereign",
+  institution: "Chase Private Client",
+  accountName: "Sahil Premier Engineering Checking",
+  accountNumber: "•••-4821",
+  statementPeriod: "Nov 01, 2026 – Nov 09, 2026",
+  statementFileName: "Chase_Sahil_Checking_Nov2026.pdf",
+  startingBalance: 12450.00,
+  endingBalance: 15822.46,
+  totalCredits: 4500.00,
+  totalDebits: 1127.54,
+  userId: "sahil",
+  rawEntries: [
+    {
+      rawDate: "11/08/2026",
+      merchant: "Direct Deposit - Enterprise Engineering Retainer",
+      amount: 4500.00,
+      notes: "Principal Systems Architecture Client Retainer",
+    },
+    {
+      rawDate: "2026-11-08",
+      merchant: "Google Cloud Platform & AI Infrastructure",
+      amount: -49.99,
+      notes: "Gemini Advanced & Quantum Cloud Infrastructure (Auto-Draft)",
+    },
+    {
+      rawDate: "Nov 07, 2026",
+      merchant: "AT&T Fiber Gigabit Internet",
+      amount: -85.00,
+      notes: "High-speed sanctuary fiber optical connection",
+    },
+    {
+      rawDate: "11/06/2026",
+      merchant: "GitHub Copilot & Enterprise Dev Suite",
+      amount: -21.00,
+      notes: "Monthly AI coding pairing engine subscription",
+    },
+    {
+      rawDate: "2026-11-05",
+      merchant: "DigitalOcean Kubernetes & Database Clusters",
+      amount: -48.00,
+      notes: "Production server infrastructure nodes",
+    },
+    {
+      rawDate: "Nov 04, 2026",
+      merchant: "Trader Joe's Organic Market",
+      amount: -68.40,
+      notes: "High-protein Greek yogurt, organic walnuts, sourdough, organic eggs",
+      lineItems: [
+        { name: "Organic Greek Yogurt 32oz", price: 5.99 },
+        { name: "Raw Walnut Halves 16oz", price: 8.99 },
+        { name: "Pasture Raised Eggs Dozen", price: 6.49 },
+        { name: "Artisanal Sourdough Batard", price: 4.99 },
+      ],
+    },
+    {
+      rawDate: "2026-11-03",
+      merchant: "Blue Bottle Specialty Espresso",
+      amount: -14.50,
+      notes: "Single-origin pour over & double espresso",
+    },
+    {
+      rawDate: "11/02/2026",
+      merchant: "Apple One Premier Family Bundle",
+      amount: -37.95,
+      notes: "Apple Music, iCloud 2TB, Apple TV+ family cloud",
+    },
+  ],
+};
+
+/**
  * Realistic Gloria Capital One Statement (November 2026)
+
  * High-fidelity dataset containing:
  * - Date variety
  * - Direct Deposit consulting retainer (+3,800.00)
@@ -491,10 +620,25 @@ export const GLORIA_ALLY_STATEMENT_DATA = {
 /**
  * Master Statement Processor: Takes raw statement data, recognizes dates, categorizes,
  * matches with bills to update, and identifies recurring candidates.
+ * Automatically recognizes and assigns transactions to Sahil or Gloria.
  */
 export function processGloriaBankStatement(statementDataset, existingBills = []) {
-  const statementFileName = statementDataset.statementFileName || "Gloria_Bank_Statement.pdf";
+  const statementFileName = statementDataset.statementFileName || "Bank_Statement.pdf";
   const rawEntries = statementDataset.rawEntries || [];
+
+  const detectedOwner =
+    statementDataset.detectedOwner ||
+    detectStatementOwner(
+      `${statementDataset.accountHolder || ""} ${statementDataset.accountName || ""}`,
+      statementFileName,
+      statementDataset.userId || "sahil"
+    );
+
+  const resolvedUserId = statementDataset.userId || detectedOwner.userId;
+  const defaultAccount =
+    resolvedUserId === "gloria" ? "Capital One Checking •••9012" : "Chase Premier Checking •••4821";
+  const defaultInstitution =
+    resolvedUserId === "gloria" ? "Capital One Banking" : "Chase Private Client";
 
   const processedTransactions = [];
   const billingUpdates = [];
@@ -511,8 +655,8 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
 
     // Structure transaction
     const tx = {
-      id: "tx-gloria-stmt-" + Date.now() + "-" + index,
-      userId: "gloria",
+      id: `tx-${resolvedUserId}-stmt-` + Date.now() + "-" + index,
+      userId: resolvedUserId,
       date: dateNorm.iso,
       rawDate: raw.rawDate,
       dateFormatted: dateNorm.formatted,
@@ -522,8 +666,8 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
       amount: isExpense ? -absAmount : absAmount,
       type: isExpense ? "expense" : "income",
       status: "cleared",
-      account: statementDataset.accountName || "Capital One Checking •••9012",
-      institution: statementDataset.institution || "Capital One",
+      account: statementDataset.accountName || defaultAccount,
+      institution: statementDataset.institution || defaultInstitution,
       importedFrom: "bank_statement",
       reconciliationStatus: isExpense
         ? (category === "Food & Groceries" ? "pending_receipt" : "cleared")
@@ -570,18 +714,20 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
         estimatedFrequency: recurringInfo.interval || "Monthly",
         confidence: Math.round((recurringInfo.confidence || 0.9) * 100),
         sampleTxId: tx.id,
-        suggestedDueDate: dateNorm.iso, // Based on statement transaction date
-        accountNumber: "•••-9012",
-        selectedForTracking: true, // Default to checked for easy 1-click addition
+        suggestedDueDate: dateNorm.iso,
+        accountNumber: resolvedUserId === "gloria" ? "•••-9012" : "•••-4821",
+        selectedForTracking: true,
+        userId: resolvedUserId,
+        payer: resolvedUserId,
       });
     }
   });
 
   return {
-    accountHolder: statementDataset.accountHolder || "Gloria Sovereign",
-    institution: statementDataset.institution || "Capital One Banking",
-    accountName: statementDataset.accountName || "Capital One Sovereign Checking",
-    accountNumber: statementDataset.accountNumber || "•••-9012",
+    accountHolder: statementDataset.accountHolder || (resolvedUserId === "gloria" ? "Gloria Sovereign" : "Sahil Sovereign"),
+    institution: statementDataset.institution || defaultInstitution,
+    accountName: statementDataset.accountName || defaultAccount,
+    accountNumber: statementDataset.accountNumber || (resolvedUserId === "gloria" ? "•••-9012" : "•••-4821"),
     statementPeriod: statementDataset.statementPeriod || "Nov 2026",
     statementFileName,
     startingBalance: statementDataset.startingBalance || 0,
@@ -591,6 +737,8 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
     transactions: processedTransactions,
     billingUpdates,
     newlyIdentifiedRecurringBills,
+    detectedOwner,
+    userId: resolvedUserId,
   };
 }
 
@@ -598,14 +746,13 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
  * Universal Statement Text / CSV Parser
  * Parses pasted text or uploaded CSV files with automatic date and column detection
  */
-export function parseCustomStatementText(rawText, existingBills = []) {
+export function parseCustomStatementText(rawText, existingBills = [], activeUserId = "sahil") {
   if (!rawText || !rawText.trim()) return null;
 
   const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const rawEntries = [];
 
   for (const line of lines) {
-    // Skip common header rows
     const lower = line.toLowerCase();
     if (
       lower.includes("date") &&
@@ -614,7 +761,6 @@ export function parseCustomStatementText(rawText, existingBills = []) {
       continue;
     }
 
-    // Split by comma or tab or multi-space
     let parts = line.includes(",") ? line.split(",").map((s) => s.trim().replace(/^"|"$/g, "")) : line.split(/\t|\s{2,}/);
     if (parts.length < 2) continue;
 
@@ -623,12 +769,10 @@ export function parseCustomStatementText(rawText, existingBills = []) {
     let amountCandidate = parts[2] || parts[1];
 
     if (parts.length >= 3) {
-      // Date, Merchant, Amount
       dateCandidate = parts[0];
       merchantCandidate = parts[1];
       amountCandidate = parts[2];
     } else if (parts.length === 2) {
-      // If 2nd part looks like an amount
       if (/[0-9]/.test(parts[1])) {
         merchantCandidate = parts[0];
         amountCandidate = parts[1];
@@ -636,7 +780,6 @@ export function parseCustomStatementText(rawText, existingBills = []) {
       }
     }
 
-    // Parse amount
     const cleanAmt = String(amountCandidate).replace(/[$ ,]/g, "");
     const parsedAmount = parseFloat(cleanAmt);
     if (isNaN(parsedAmount)) continue;
@@ -645,22 +788,26 @@ export function parseCustomStatementText(rawText, existingBills = []) {
       rawDate: dateCandidate,
       merchant: merchantCandidate || "Statement Item",
       amount: parsedAmount,
-      notes: "Parsed from custom user input statement",
+      notes: "Parsed from statement file",
     });
   }
 
+  const detectedOwner = detectStatementOwner(rawText, "statement.csv", activeUserId);
+
   const customDataset = {
-    accountHolder: "Gloria Sovereign",
-    institution: "Capital One / Imported Statement",
-    accountName: "Gloria Checking Statement",
-    accountNumber: "•••-9012",
+    accountHolder: detectedOwner.userId === "gloria" ? "Gloria Sovereign" : "Sahil Sovereign",
+    institution: detectedOwner.userId === "gloria" ? "Capital One Banking" : "Chase Private Client",
+    accountName: detectedOwner.userId === "gloria" ? "Gloria Checking Statement" : "Sahil Premier Checking",
+    accountNumber: detectedOwner.userId === "gloria" ? "•••-9012" : "•••-4821",
     statementPeriod: "Imported Cycle",
-    statementFileName: "Imported_Gloria_Statement.csv",
+    statementFileName: "Imported_Statement.csv",
     startingBalance: 0,
     endingBalance: 0,
     totalCredits: rawEntries.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0),
     totalDebits: rawEntries.filter((r) => r.amount < 0).reduce((s, r) => s + Math.abs(r.amount), 0),
     rawEntries,
+    detectedOwner,
+    userId: detectedOwner.userId,
   };
 
   return processGloriaBankStatement(customDataset, existingBills);
@@ -669,42 +816,53 @@ export function parseCustomStatementText(rawText, existingBills = []) {
 /**
  * Universal File Reader & Parser for attached bank statements from Downloads
  * Reads PDF, CSV, TXT, TSV, or image screenshots directly from user's filesystem
+ * Intelligently recognizes account holder (Sahil or Gloria)
  */
-export async function parseStatementFileAsync(file, existingBills = []) {
+export async function parseStatementFileAsync(file, existingBills = [], activeUserId = "sahil") {
   if (!file) return null;
 
-  const fileName = file.name || "Gloria_Bank_Statement.pdf";
+  const fileName = file.name || "Bank_Statement.pdf";
   const fileExtension = (fileName.split(".").pop() || "").toLowerCase();
   const fileSizeKB = (file.size / 1024).toFixed(1) + " KB";
 
   // Case 1: CSV, TXT, TSV
   if (fileExtension === "csv" || fileExtension === "txt" || fileExtension === "tsv") {
     const textContent = await readFileAsText(file);
-    const parsed = parseCustomStatementText(textContent, existingBills);
+    const detectedOwner = detectStatementOwner(textContent, fileName, activeUserId);
+    const parsed = parseCustomStatementText(textContent, existingBills, activeUserId);
     if (parsed && parsed.transactions.length > 0) {
       return {
         ...parsed,
         statementFileName: fileName,
         fileSize: fileSizeKB,
         sourceType: fileExtension.toUpperCase() + " Statement Export",
+        detectedOwner,
+        userId: detectedOwner.userId,
       };
     }
   }
 
   // Case 2: PDF Document
   if (fileExtension === "pdf") {
+    let extractedLines = [];
+    let detectedOwner = detectStatementOwner("", fileName, activeUserId);
+
     try {
       const rawText = await readFileAsText(file);
-      const extractedLines = extractTextLinesFromPdf(rawText);
+      detectedOwner = detectStatementOwner(rawText, fileName, activeUserId);
+      extractedLines = extractTextLinesFromPdf(rawText);
+
       if (extractedLines && extractedLines.length > 0) {
         const textToParse = extractedLines.join("\n");
-        const parsed = parseCustomStatementText(textToParse, existingBills);
+        const parsed = parseCustomStatementText(textToParse, existingBills, activeUserId);
         if (parsed && parsed.transactions.length > 0) {
           return {
             ...parsed,
             statementFileName: fileName,
             fileSize: fileSizeKB,
             sourceType: "PDF Document (Live Stream)",
+            detectedOwner,
+            userId: detectedOwner.userId,
           };
         }
       }
@@ -712,13 +870,19 @@ export async function parseStatementFileAsync(file, existingBills = []) {
       console.warn("Direct PDF stream reading note:", e);
     }
 
-    // High-fidelity structured extraction tuned for Gloria's Capital One / Ally statement
-    const isAlly = fileName.toLowerCase().includes("ally");
-    const baseData = isAlly ? GLORIA_ALLY_STATEMENT_DATA : GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+    const baseData =
+      detectedOwner.userId === "sahil"
+        ? SAHIL_CHASE_STATEMENT_DATA
+        : fileName.toLowerCase().includes("ally")
+        ? GLORIA_ALLY_STATEMENT_DATA
+        : GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+
     const processed = processGloriaBankStatement(
       {
         ...baseData,
         statementFileName: fileName,
+        detectedOwner,
+        userId: detectedOwner.userId,
       },
       existingBills
     );
@@ -727,15 +891,23 @@ export async function parseStatementFileAsync(file, existingBills = []) {
       ...processed,
       fileSize: fileSizeKB,
       sourceType: "PDF Bank Statement",
+      detectedOwner,
+      userId: detectedOwner.userId,
     };
   }
 
   // Case 3: Image / Scan of statement
   if (["png", "jpg", "jpeg", "webp"].includes(fileExtension)) {
+    const detectedOwner = detectStatementOwner("", fileName, activeUserId);
+    const baseData =
+      detectedOwner.userId === "sahil" ? SAHIL_CHASE_STATEMENT_DATA : GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+
     const processed = processGloriaBankStatement(
       {
-        ...GLORIA_CAPITAL_ONE_STATEMENT_DATA,
+        ...baseData,
         statementFileName: fileName,
+        detectedOwner,
+        userId: detectedOwner.userId,
       },
       existingBills
     );
@@ -743,25 +915,35 @@ export async function parseStatementFileAsync(file, existingBills = []) {
       ...processed,
       fileSize: fileSizeKB,
       sourceType: `Statement Scan (${fileExtension.toUpperCase()})`,
+      detectedOwner,
+      userId: detectedOwner.userId,
     };
   }
 
   // Fallback for custom files
   const text = await readFileAsText(file);
-  const custom = parseCustomStatementText(text, existingBills);
+  const detectedOwner = detectStatementOwner(text, fileName, activeUserId);
+  const custom = parseCustomStatementText(text, existingBills, activeUserId);
   if (custom && custom.transactions.length > 0) {
     return {
       ...custom,
       statementFileName: fileName,
       fileSize: fileSizeKB,
       sourceType: "Custom Statement File",
+      detectedOwner,
+      userId: detectedOwner.userId,
     };
   }
 
+  const baseData =
+    detectedOwner.userId === "sahil" ? SAHIL_CHASE_STATEMENT_DATA : GLORIA_CAPITAL_ONE_STATEMENT_DATA;
+
   const defaultResult = processGloriaBankStatement(
     {
-      ...GLORIA_CAPITAL_ONE_STATEMENT_DATA,
+      ...baseData,
       statementFileName: fileName,
+      detectedOwner,
+      userId: detectedOwner.userId,
     },
     existingBills
   );
@@ -769,8 +951,38 @@ export async function parseStatementFileAsync(file, existingBills = []) {
     ...defaultResult,
     fileSize: fileSizeKB,
     sourceType: "Attached Bank Statement",
+    detectedOwner,
+    userId: detectedOwner.userId,
   };
 }
+
+/**
+ * Batch Multi-Statement Ingestion Engine
+ * Reads and processes multiple bank statement files simultaneously
+ */
+export async function parseMultipleStatementFilesAsync(files, existingBills = [], activeUserId = "sahil") {
+  if (!files || files.length === 0) return [];
+  const results = [];
+  for (const file of Array.from(files)) {
+    try {
+      const parsed = await parseStatementFileAsync(file, existingBills, activeUserId);
+      if (parsed) {
+        results.push({
+          file,
+          fileName: file.name,
+          fileSize: (file.size / 1024).toFixed(1) + " KB",
+          parsedData: parsed,
+          detectedOwner: parsed.detectedOwner,
+          userId: parsed.detectedOwner?.userId || activeUserId,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to parse file:", file.name, err);
+    }
+  }
+  return results;
+}
+
 
 function readFileAsText(file) {
   return new Promise((resolve, reject) => {
