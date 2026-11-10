@@ -8,6 +8,8 @@ import {
   parseMultipleStatementFilesAsync,
   detectStatementOwner,
   SAHIL_CHASE_STATEMENT_DATA,
+  GLORIA_CHASE_AUG2026_DATA,
+  GLORIA_CHASE_SEP2026_DATA,
   GLORIA_CAPITAL_ONE_STATEMENT_DATA,
   GLORIA_ALLY_STATEMENT_DATA,
   STATEMENT_CATEGORIES,
@@ -57,8 +59,14 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
   const [isSuccessView, setIsSuccessView] = useState(false);
   const [importResults, setImportResults] = useState(null);
 
-  // Compute parsed data for single preset views (Sahil, Gloria, Paste)
+  // Compute parsed data for single preset views (Sahil, Gloria Chase Aug/Sep, Capital One, Paste)
   const presetParsedData = useMemo(() => {
+    if (selectedPreset === "gloria_chase_aug") {
+      return processGloriaBankStatement(GLORIA_CHASE_AUG2026_DATA, finances.bills);
+    }
+    if (selectedPreset === "gloria_chase_sep") {
+      return processGloriaBankStatement(GLORIA_CHASE_SEP2026_DATA, finances.bills);
+    }
     if (selectedPreset === "sahil_chase") {
       return processGloriaBankStatement(SAHIL_CHASE_STATEMENT_DATA, finances.bills);
     }
@@ -73,7 +81,7 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
     }
     // Default fallback preset based on who is logged in
     return processGloriaBankStatement(
-      activeUserId === "gloria" ? GLORIA_CAPITAL_ONE_STATEMENT_DATA : SAHIL_CHASE_STATEMENT_DATA,
+      activeUserId === "gloria" ? GLORIA_CHASE_SEP2026_DATA : SAHIL_CHASE_STATEMENT_DATA,
       finances.bills
     );
   }, [selectedPreset, pastedText, finances.bills, activeUserId]);
@@ -392,6 +400,32 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
               <button
                 style={{
                   ...styles.presetTab,
+                  ...(selectedPreset === "gloria_chase_aug" ? styles.presetTabActive : {}),
+                }}
+                onClick={() => {
+                  sound.playClick();
+                  setSelectedPreset("gloria_chase_aug");
+                }}
+              >
+                <span>🌸 Gloria (Chase Aug • 26 txs)</span>
+              </button>
+
+              <button
+                style={{
+                  ...styles.presetTab,
+                  ...(selectedPreset === "gloria_chase_sep" ? styles.presetTabActive : {}),
+                }}
+                onClick={() => {
+                  sound.playClick();
+                  setSelectedPreset("gloria_chase_sep");
+                }}
+              >
+                <span>🌸 Gloria (Chase Sep • 18 txs)</span>
+              </button>
+
+              <button
+                style={{
+                  ...styles.presetTab,
                   ...(selectedPreset === "sahil_chase" ? styles.presetTabActive : {}),
                 }}
                 onClick={() => {
@@ -413,19 +447,6 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                 }}
               >
                 <span>🌸 Gloria (Capital One)</span>
-              </button>
-
-              <button
-                style={{
-                  ...styles.presetTab,
-                  ...(selectedPreset === "gloria_ally" ? styles.presetTabActive : {}),
-                }}
-                onClick={() => {
-                  sound.playClick();
-                  setSelectedPreset("gloria_ally");
-                }}
-              >
-                <span>🌸 Gloria (Ally Bank)</span>
               </button>
 
               <button
