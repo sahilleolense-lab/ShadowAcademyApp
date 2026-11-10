@@ -13,7 +13,6 @@ import {
   X,
   Flame,
   Sparkles,
-  ShieldAlert,
   ShoppingBag,
 } from "lucide-react";
 
@@ -45,7 +44,7 @@ export default function Navbar() {
         {/* Brand / Logo */}
         <Link to="/" style={styles.logoLink} onClick={() => sound.playClick()}>
           <div style={styles.logoOrb}>
-            <Sparkles size={18} color="#00f0ff" />
+            <Sparkles size={15} color="#00f0ff" />
           </div>
           <div style={styles.logoTextWrap}>
             <span style={styles.logoTitle}>SHADOW ACADEMY</span>
@@ -53,7 +52,7 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Sphere Navigation */}
+        {/* Horizontal Navigation: All Options Side-by-Side Horizontally */}
         <nav style={styles.navRow}>
           <Link
             to="/"
@@ -76,7 +75,7 @@ export default function Navbar() {
                 to={sphere.path}
                 style={{
                   ...styles.sphereItem,
-                  ...(isActive ? { borderColor: sphere.color, backgroundColor: "rgba(255,255,255,0.08)" } : {}),
+                  ...(isActive ? { borderColor: sphere.color, backgroundColor: "rgba(255,255,255,0.09)" } : {}),
                 }}
                 onClick={() => sound.playClick()}
                 title={`${sphere.name} (${status?.completed || 0}/${status?.total || 0} done)`}
@@ -85,7 +84,7 @@ export default function Navbar() {
                   style={{
                     ...styles.sphereDot,
                     backgroundColor: sphere.color,
-                    boxShadow: isActive ? `0 0 10px ${sphere.color}` : "none",
+                    boxShadow: isActive ? `0 0 8px ${sphere.color}` : "none",
                   }}
                 />
                 <span style={styles.sphereName}>{sphere.shortName}</span>
@@ -110,17 +109,10 @@ export default function Navbar() {
             onClick={() => sound.playClick()}
             title="Household Grocery & Dining Out Requests Hub"
           >
-            <ShoppingBag size={13} color="#10b981" />
+            <ShoppingBag size={12} color="#10b981" />
             <span style={styles.sphereName}>Groceries</span>
             {pendingGroceryCount > 0 && (
-              <span
-                style={{
-                  ...styles.sphereBadge,
-                  backgroundColor: "#00f0ff",
-                  color: "#030712",
-                  fontWeight: "800",
-                }}
-              >
+              <span style={styles.spherePendingBadge}>
                 {pendingGroceryCount}
               </span>
             )}
@@ -146,7 +138,7 @@ export default function Navbar() {
             </div>
             <span style={styles.scoreNumber}>{dailyScoreData.score}%</span>
             <span style={styles.streakIndicator}>
-              <Flame size={13} color="#f59e0b" /> {currentUser.streak}d
+              <Flame size={12} color="#f59e0b" /> {currentUser.streak}d
             </span>
           </Link>
 
@@ -159,7 +151,7 @@ export default function Navbar() {
             }}
             title="Voice Commander & AI Audio Logging"
           >
-            <Mic size={16} color="#00f0ff" />
+            <Mic size={14} color="#00f0ff" />
             <span style={styles.hudButtonText}>Voice</span>
           </button>
 
@@ -172,7 +164,7 @@ export default function Navbar() {
             }}
             title="AI Scan: Bank Statements, Bills, Food & Task Proofs"
           >
-            <ScanLine size={16} color="#ffffff" />
+            <ScanLine size={14} color="#ffffff" />
             <span style={styles.hudButtonText}>AI Scanner</span>
           </button>
 
@@ -182,7 +174,7 @@ export default function Navbar() {
             onClick={toggleSound}
             title={isMuted ? "Unmute Cosmic Audio" : "Mute Cosmic Audio"}
           >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           </button>
 
           {/* User Switcher Pill */}
@@ -201,7 +193,7 @@ export default function Navbar() {
             <span style={styles.userPillName}>{currentUser.name}</span>
             {isSuperAdmin && (
               <span style={styles.adminMiniBadge}>
-                <Crown size={11} />
+                <Crown size={10} />
               </span>
             )}
           </button>
@@ -211,7 +203,7 @@ export default function Navbar() {
             style={styles.mobileMenuBtn}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
@@ -261,17 +253,7 @@ export default function Navbar() {
               <ShoppingBag size={14} color="#10b981" />
               <span>Groceries & Food Requests</span>
               {pendingGroceryCount > 0 && (
-                <span
-                  style={{
-                    marginLeft: "auto",
-                    fontSize: "10px",
-                    fontWeight: "800",
-                    background: "#00f0ff",
-                    color: "#030712",
-                    padding: "2px 6px",
-                    borderRadius: "10px",
-                  }}
-                >
+                <span style={styles.spherePendingBadge}>
                   {pendingGroceryCount}
                 </span>
               )}
@@ -288,73 +270,75 @@ const styles = {
     position: "sticky",
     top: 0,
     zIndex: 50,
-    backgroundColor: "rgba(3, 7, 18, 0.75)",
+    backgroundColor: "rgba(3, 7, 18, 0.85)",
     backdropFilter: "blur(20px)",
     borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
   },
   inner: {
     maxWidth: "100%",
     margin: "0 auto",
-    padding: "8px 24px",
+    padding: "6px 14px",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: "12px",
+    gap: "6px",
+    flexWrap: "nowrap",
   },
   logoLink: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
+    gap: "8px",
     textDecoration: "none",
     flexShrink: 0,
   },
   logoOrb: {
-    width: "34px",
-    height: "34px",
-    borderRadius: "10px",
+    width: "28px",
+    height: "28px",
+    borderRadius: "8px",
     background: "linear-gradient(135deg, rgba(124, 58, 237, 0.4), rgba(0, 240, 255, 0.3))",
     border: "1px solid rgba(0, 240, 255, 0.4)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 0 15px rgba(0, 240, 255, 0.25)",
+    boxShadow: "0 0 10px rgba(0, 240, 255, 0.25)",
+    flexShrink: 0,
   },
   logoTextWrap: {
     display: "flex",
     flexDirection: "column",
+    lineHeight: 1.1,
   },
   logoTitle: {
-    fontSize: "0.92rem",
+    fontSize: "0.82rem",
     fontWeight: 800,
-    letterSpacing: "0.08em",
+    letterSpacing: "0.05em",
     background: "linear-gradient(90deg, #ffffff 0%, #cbd5e1 50%, #93c5fd 100%)",
     WebkitBackgroundClip: "text",
     WebkitTextFillColor: "transparent",
   },
   logoSubtitle: {
-    fontSize: "0.58rem",
+    fontSize: "0.50rem",
     fontWeight: 700,
-    letterSpacing: "0.06em",
+    letterSpacing: "0.04em",
     color: "#64748b",
   },
   navRow: {
     display: "flex",
     alignItems: "center",
-    gap: "4px",
+    gap: "3px",
     flexShrink: 0,
-    overflowX: "auto",
-    scrollbarWidth: "none",
-    padding: "2px 0",
+    flexWrap: "nowrap",
     whiteSpace: "nowrap",
   },
   navItem: {
-    padding: "5px 10px",
-    borderRadius: "8px",
-    fontSize: "0.76rem",
+    padding: "3px 7px",
+    borderRadius: "6px",
+    fontSize: "0.71rem",
     fontWeight: 600,
     color: "#94a3b8",
     textDecoration: "none",
-    transition: "all 0.2s ease",
+    transition: "all 0.15s ease",
+    whiteSpace: "nowrap",
   },
   navItemActive: {
     color: "#ffffff",
@@ -363,69 +347,81 @@ const styles = {
   sphereItem: {
     display: "flex",
     alignItems: "center",
-    gap: "5px",
-    padding: "4px 8px",
-    borderRadius: "8px",
-    fontSize: "0.74rem",
+    gap: "4px",
+    padding: "3px 6px",
+    borderRadius: "6px",
+    fontSize: "0.71rem",
     fontWeight: 600,
     color: "#cbd5e1",
     textDecoration: "none",
     border: "1px solid transparent",
-    transition: "all 0.2s ease",
+    transition: "all 0.15s ease",
     whiteSpace: "nowrap",
   },
   sphereDot: {
-    width: "7px",
-    height: "7px",
+    width: "5px",
+    height: "5px",
     borderRadius: "50%",
     flexShrink: 0,
   },
   sphereName: {
-    fontSize: "0.74rem",
+    fontSize: "0.71rem",
+    lineHeight: 1,
   },
   sphereBadge: {
-    fontSize: "0.62rem",
+    fontSize: "0.58rem",
     color: "#94a3b8",
-    background: "rgba(255, 255, 255, 0.06)",
-    padding: "1px 5px",
+    background: "rgba(255, 255, 255, 0.07)",
+    padding: "1px 4px",
     borderRadius: "4px",
+    lineHeight: 1,
+    fontWeight: 600,
+  },
+  spherePendingBadge: {
+    fontSize: "0.58rem",
+    color: "#030712",
+    backgroundColor: "#00f0ff",
+    padding: "1px 4px",
+    borderRadius: "6px",
+    lineHeight: 1,
+    fontWeight: "800",
   },
   actionRow: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
+    gap: "5px",
     flexShrink: 0,
   },
   scoreBadge: {
     display: "flex",
     alignItems: "center",
-    gap: "6px",
-    padding: "5px 10px",
-    borderRadius: "8px",
+    gap: "5px",
+    padding: "3px 7px",
+    borderRadius: "6px",
     background: "rgba(15, 23, 42, 0.7)",
     border: "1px solid rgba(255, 255, 255, 0.08)",
     textDecoration: "none",
     color: "#f8fafc",
   },
   scoreBarTrack: {
-    width: "36px",
-    height: "5px",
-    borderRadius: "3px",
+    width: "28px",
+    height: "4px",
+    borderRadius: "2px",
     backgroundColor: "rgba(255, 255, 255, 0.1)",
     overflow: "hidden",
   },
   scoreBarFill: {
     height: "100%",
-    borderRadius: "3px",
+    borderRadius: "2px",
     background: "linear-gradient(90deg, #10b981 0%, #00f0ff 100%)",
   },
   scoreNumber: {
-    fontSize: "0.78rem",
+    fontSize: "0.72rem",
     fontWeight: 700,
     color: "#34d399",
   },
   streakIndicator: {
-    fontSize: "0.72rem",
+    fontSize: "0.68rem",
     color: "#f59e0b",
     display: "flex",
     alignItems: "center",
@@ -435,41 +431,41 @@ const styles = {
   hudButton: {
     display: "flex",
     alignItems: "center",
-    gap: "5px",
-    padding: "5px 10px",
-    borderRadius: "8px",
+    gap: "4px",
+    padding: "3px 7px",
+    borderRadius: "6px",
     background: "rgba(0, 240, 255, 0.08)",
     border: "1px solid rgba(0, 240, 255, 0.25)",
     color: "#e2e8f0",
-    fontSize: "0.76rem",
+    fontSize: "0.71rem",
     fontWeight: 600,
     cursor: "pointer",
-    transition: "all 0.2s ease",
+    transition: "all 0.15s ease",
   },
   hudButtonPrimary: {
     display: "flex",
     alignItems: "center",
-    gap: "5px",
-    padding: "5px 12px",
-    borderRadius: "8px",
+    gap: "4px",
+    padding: "3px 8px",
+    borderRadius: "6px",
     background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
     border: "1px solid rgba(255, 255, 255, 0.2)",
     color: "#ffffff",
-    fontSize: "0.76rem",
+    fontSize: "0.71rem",
     fontWeight: 600,
     cursor: "pointer",
-    boxShadow: "0 2px 10px rgba(124, 58, 237, 0.35)",
-    transition: "all 0.2s ease",
+    boxShadow: "0 2px 8px rgba(124, 58, 237, 0.35)",
+    transition: "all 0.15s ease",
   },
   hudButtonText: {
-    fontSize: "0.76rem",
+    fontSize: "0.71rem",
   },
   iconButton: {
     background: "rgba(255, 255, 255, 0.05)",
     border: "1px solid rgba(255, 255, 255, 0.08)",
-    borderRadius: "8px",
+    borderRadius: "6px",
     color: "#94a3b8",
-    padding: "7px",
+    padding: "5px",
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -478,26 +474,26 @@ const styles = {
   userPill: {
     display: "flex",
     alignItems: "center",
-    gap: "6px",
-    padding: "5px 12px 5px 6px",
+    gap: "5px",
+    padding: "3px 8px 3px 5px",
     borderRadius: "9999px",
     background: "rgba(255, 255, 255, 0.06)",
     border: "1px solid rgba(255, 255, 255, 0.12)",
     color: "#ffffff",
     cursor: "pointer",
-    fontSize: "0.82rem",
+    fontSize: "0.74rem",
     fontWeight: 600,
   },
   superAdminPill: {
     background: "linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(168, 85, 247, 0.2))",
     borderColor: "rgba(0, 240, 255, 0.4)",
-    boxShadow: "0 0 12px rgba(0, 240, 255, 0.2)",
+    boxShadow: "0 0 10px rgba(0, 240, 255, 0.2)",
   },
   userEmoji: {
-    fontSize: "1.1rem",
+    fontSize: "0.95rem",
   },
   userPillName: {
-    fontSize: "0.82rem",
+    fontSize: "0.74rem",
   },
   adminMiniBadge: {
     color: "#00f0ff",
@@ -510,25 +506,25 @@ const styles = {
     border: "none",
     color: "#ffffff",
     cursor: "pointer",
-    padding: "4px",
+    padding: "3px",
   },
   mobileDrawer: {
-    padding: "16px 20px",
+    padding: "14px 18px",
     borderTop: "1px solid rgba(255, 255, 255, 0.08)",
     backgroundColor: "#070b14",
   },
   mobileSphereList: {
     display: "flex",
     flexDirection: "column",
-    gap: "10px",
+    gap: "8px",
   },
   mobileNavItem: {
     display: "flex",
     alignItems: "center",
     gap: "10px",
-    padding: "8px 12px",
-    borderRadius: "8px",
-    fontSize: "0.9rem",
+    padding: "7px 10px",
+    borderRadius: "6px",
+    fontSize: "0.85rem",
     color: "#e2e8f0",
     textDecoration: "none",
     background: "rgba(255, 255, 255, 0.04)",
