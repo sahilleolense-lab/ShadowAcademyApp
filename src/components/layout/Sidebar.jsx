@@ -1,0 +1,357 @@
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useApp } from "../../context/AppContext";
+import { SPHERE_LIST } from "../../data/sphereConfig";
+import { sound } from "../../utils/audio";
+import {
+  Layers,
+  Activity,
+  ShoppingBag,
+  Home,
+  Users,
+  Coins,
+  BookOpen,
+  Moon,
+  Sparkles,
+  ShieldAlert,
+} from "lucide-react";
+
+// Icon mapping for each module
+const SPHERE_ICONS = {
+  physical: Activity,
+  environmental: Home,
+  family: Users,
+  finance: Coins,
+  academic: BookOpen,
+  shadow: Moon,
+  spiritual: Sparkles,
+};
+
+export default function Sidebar() {
+  const location = useLocation();
+  const {
+    currentUser,
+    isSuperAdmin,
+    dailyScoreData,
+    groceryRequests,
+  } = useApp();
+
+  const pendingGroceryCount = (groceryRequests || []).filter((r) => r.status === "pending").length;
+
+  return (
+    <aside className="cockpit-sidebar" style={styles.sidebar}>
+      {/* Sidebar Top Header (Matching MANAGER MODULES [10 TABS] in snippet) */}
+      <div style={styles.header}>
+        <div style={styles.headerLeft}>
+          <Layers size={15} color="#94a3b8" />
+          <span style={styles.headerTitle}>SPHERE MODULES</span>
+        </div>
+        <span style={styles.tabsBadge}>9 MODULES</span>
+      </div>
+
+      {/* Modules List: Top to Bottom Transposed Navigation */}
+      <nav style={styles.navList}>
+        {/* 1. Dashboard / Master Cockpit */}
+        {(() => {
+          const isActive = location.pathname === "/";
+          return (
+            <Link
+              to="/"
+              style={{
+                ...styles.navItem,
+                ...(isActive ? styles.navItemActiveCockpit : {}),
+              }}
+              onClick={() => sound.playClick()}
+              title="Master Cockpit Overview"
+            >
+              <div style={styles.itemLeft}>
+                <Activity
+                  size={15}
+                  color={isActive ? "#ffffff" : "#94a3b8"}
+                  style={{ flexShrink: 0 }}
+                />
+                <span style={styles.itemText}>1. Master Cockpit</span>
+              </div>
+              <span
+                style={{
+                  ...styles.statusBadge,
+                  ...(isActive ? styles.statusBadgeActive : {}),
+                }}
+              >
+                Overview
+              </span>
+            </Link>
+          );
+        })()}
+
+        {/* 2 to 8. The 7 Energy Spheres */}
+        {SPHERE_LIST.map((sphere, index) => {
+          const isActive = location.pathname === sphere.path;
+          const status = dailyScoreData.spheresStatus[sphere.id];
+          const IconComp = SPHERE_ICONS[sphere.id] || Sparkles;
+          const itemNumber = index + 2;
+
+          return (
+            <Link
+              key={sphere.id}
+              to={sphere.path}
+              style={{
+                ...styles.navItem,
+                ...(isActive
+                  ? {
+                      background: `linear-gradient(135deg, ${sphere.color} 0%, rgba(15, 23, 42, 0.95) 100%)`,
+                      borderColor: sphere.color,
+                      color: "#ffffff",
+                      boxShadow: `0 4px 18px ${sphere.glowColor || "rgba(0, 240, 255, 0.35)"}`,
+                    }
+                  : {}),
+              }}
+              onClick={() => sound.playClick()}
+              title={`${sphere.name} • ${sphere.chakra}`}
+            >
+              <div style={styles.itemLeft}>
+                <span
+                  style={{
+                    ...styles.sphereDot,
+                    backgroundColor: sphere.color,
+                    boxShadow: isActive ? `0 0 8px ${sphere.color}` : "none",
+                  }}
+                />
+                <IconComp
+                  size={14}
+                  color={isActive ? "#ffffff" : "#94a3b8"}
+                  style={{ flexShrink: 0 }}
+                />
+                <span style={styles.itemText}>
+                  {itemNumber}. {sphere.shortName}
+                </span>
+              </div>
+
+              {status && status.total > 0 && (
+                <span
+                  style={{
+                    ...styles.statusBadge,
+                    ...(isActive ? styles.statusBadgeActive : {}),
+                  }}
+                >
+                  {status.completed}/{status.total}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+
+        {/* 9. Groceries & Pantry Module */}
+        {(() => {
+          const isActive = location.pathname === "/groceries";
+          return (
+            <Link
+              to="/groceries"
+              style={{
+                ...styles.navItem,
+                ...(isActive
+                  ? {
+                      background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                      borderColor: "#34d399",
+                      color: "#ffffff",
+                      boxShadow: "0 4px 18px rgba(16, 185, 129, 0.4)",
+                    }
+                  : {}),
+              }}
+              onClick={() => sound.playClick()}
+              title="Living Pantry & Household Grocery Requests"
+            >
+              <div style={styles.itemLeft}>
+                <ShoppingBag
+                  size={15}
+                  color={isActive ? "#ffffff" : "#10b981"}
+                  style={{ flexShrink: 0 }}
+                />
+                <span style={styles.itemText}>9. Groceries & Pantry</span>
+              </div>
+
+              {pendingGroceryCount > 0 ? (
+                <span
+                  style={{
+                    ...styles.statusBadge,
+                    background: "#00f0ff",
+                    color: "#030712",
+                    fontWeight: "800",
+                  }}
+                >
+                  {pendingGroceryCount} Req
+                </span>
+              ) : (
+                <span
+                  style={{
+                    ...styles.statusBadge,
+                    ...(isActive ? styles.statusBadgeActive : {}),
+                  }}
+                >
+                  Synced
+                </span>
+              )}
+            </Link>
+          );
+        })()}
+      </nav>
+
+      {/* Bottom Authority Card (Matching Eleanor Bennett Card in snippet) */}
+      <div style={styles.authorityCard}>
+        <div style={styles.authorityTopRow}>
+          <span style={styles.authorityName}>{currentUser.name}</span>
+          <span style={styles.authorityPin}>
+            {isSuperAdmin ? "ROOT: 7777" : "SOVEREIGN"}
+          </span>
+        </div>
+        <p style={styles.authorityDesc}>
+          Supervisor floor authority for Shadow Academy.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+const styles = {
+  sidebar: {
+    width: "250px",
+    flexShrink: 0,
+    background: "rgba(10, 14, 26, 0.92)",
+    backdropFilter: "blur(24px)",
+    WebkitBackdropFilter: "blur(24px)",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
+    borderRadius: "16px",
+    padding: "16px 12px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+    boxShadow: "0 10px 30px -10px rgba(0, 0, 0, 0.65)",
+    position: "sticky",
+    top: "76px",
+    height: "fit-content",
+    maxHeight: "calc(100vh - 96px)",
+    overflowY: "auto",
+  },
+  header: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "2px 6px 12px 6px",
+    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+  },
+  headerLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+  },
+  headerTitle: {
+    fontSize: "0.74rem",
+    fontWeight: 800,
+    letterSpacing: "0.08em",
+    color: "#94a3b8",
+    textTransform: "uppercase",
+  },
+  tabsBadge: {
+    fontSize: "0.62rem",
+    fontWeight: 800,
+    letterSpacing: "0.04em",
+    padding: "2px 7px",
+    borderRadius: "8px",
+    background: "rgba(245, 158, 11, 0.15)",
+    color: "#f59e0b",
+    border: "1px solid rgba(245, 158, 11, 0.35)",
+  },
+  navList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "5px",
+  },
+  navItem: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "9px 12px",
+    borderRadius: "10px",
+    fontSize: "0.78rem",
+    fontWeight: 600,
+    color: "#cbd5e1",
+    textDecoration: "none",
+    border: "1px solid rgba(255, 255, 255, 0.04)",
+    background: "rgba(255, 255, 255, 0.02)",
+    transition: "all 0.15s ease",
+  },
+  navItemActiveCockpit: {
+    background: "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)",
+    borderColor: "rgba(255, 255, 255, 0.25)",
+    color: "#ffffff",
+    boxShadow: "0 4px 18px rgba(79, 70, 229, 0.45)",
+  },
+  itemLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    minWidth: 0,
+  },
+  itemText: {
+    fontSize: "0.78rem",
+    fontWeight: 600,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  sphereDot: {
+    width: "6px",
+    height: "6px",
+    borderRadius: "50%",
+    flexShrink: 0,
+  },
+  statusBadge: {
+    fontSize: "0.62rem",
+    fontWeight: 700,
+    padding: "1px 6px",
+    borderRadius: "5px",
+    background: "rgba(255, 255, 255, 0.08)",
+    color: "#94a3b8",
+    flexShrink: 0,
+  },
+  statusBadgeActive: {
+    background: "rgba(255, 255, 255, 0.22)",
+    color: "#ffffff",
+  },
+  authorityCard: {
+    marginTop: "8px",
+    background: "rgba(245, 158, 11, 0.08)",
+    border: "1px solid rgba(245, 158, 11, 0.3)",
+    borderRadius: "10px",
+    padding: "10px 12px",
+    display: "flex",
+    flexDirection: "column",
+    gap: "3px",
+  },
+  authorityTopRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  authorityName: {
+    fontSize: "0.76rem",
+    fontWeight: 700,
+    color: "#ffffff",
+  },
+  authorityPin: {
+    fontSize: "0.58rem",
+    fontWeight: 800,
+    color: "#f59e0b",
+    letterSpacing: "0.04em",
+    padding: "1px 5px",
+    borderRadius: "4px",
+    background: "rgba(245, 158, 11, 0.15)",
+  },
+  authorityDesc: {
+    margin: 0,
+    fontSize: "0.62rem",
+    color: "#d97706",
+    fontWeight: 500,
+    lineHeight: 1.25,
+  },
+};

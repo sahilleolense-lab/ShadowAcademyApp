@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AppProvider } from "./context/AppContext";
 
 import Navbar from "./components/layout/Navbar";
+import Sidebar from "./components/layout/Sidebar";
 import CosmicBackground from "./components/layout/CosmicBackground";
 import UserSwitcherModal from "./components/layout/UserSwitcherModal";
 import AiScannerModal from "./components/ai/AiScannerModal";
@@ -23,22 +24,30 @@ function MainAppShell() {
   return (
     <div style={styles.shell}>
       <CosmicBackground />
+      {/* Top Executive Header Bar (Maison De Luxe benchmark) */}
       <Navbar />
 
-      <main style={styles.mainContainer}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/physical" element={<Physical />} />
-          <Route path="/environmental" element={<Environmental />} />
-          <Route path="/family" element={<Family />} />
-          <Route path="/finance" element={<Finance />} />
-          <Route path="/academic" element={<Academic />} />
-          <Route path="/shadow" element={<Shadow />} />
-          <Route path="/spiritual" element={<Spiritual />} />
-          <Route path="/groceries" element={<Groceries />} />
-          <Route path="/admin" element={<Admin />} />
-        </Routes>
-      </main>
+      {/* Main 2-Column Cockpit Body: Transposed Left Sidebar + Main Content Workspace */}
+      <div style={styles.cockpitBody}>
+        {/* Left Sidebar: 9 Sphere Modules going Top to Bottom */}
+        <Sidebar />
+
+        {/* Right Workspace: Module Content */}
+        <main style={styles.mainContainer}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/physical" element={<Physical />} />
+            <Route path="/environmental" element={<Environmental />} />
+            <Route path="/family" element={<Family />} />
+            <Route path="/finance" element={<Finance />} />
+            <Route path="/academic" element={<Academic />} />
+            <Route path="/shadow" element={<Shadow />} />
+            <Route path="/spiritual" element={<Spiritual />} />
+            <Route path="/groceries" element={<Groceries />} />
+            <Route path="/admin" element={<Admin />} />
+          </Routes>
+        </main>
+      </div>
 
       {/* Global Modals */}
       <UserSwitcherModal />
@@ -78,11 +87,21 @@ const styles = {
     color: "#ffffff",
     overflowX: "hidden",
   },
-  mainContainer: {
+  cockpitBody: {
     position: "relative",
     zIndex: 1,
+    display: "flex",
+    alignItems: "flex-start",
+    gap: "20px",
+    padding: "0 16px 48px 16px",
+    maxWidth: "1680px",
+    margin: "0 auto",
+    width: "100%",
+    boxSizing: "border-box",
+  },
+  mainContainer: {
     flex: 1,
-    padding: "24px 20px 48px 20px",
+    minWidth: 0,
   },
   footer: {
     position: "relative",
@@ -94,26 +113,25 @@ const styles = {
     marginTop: "auto",
   },
   footerInner: {
-    maxWidth: "1280px",
+    maxWidth: "1480px",
     margin: "0 auto",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: "10px",
-    fontSize: "0.75rem",
+    gap: "12px",
+    fontSize: "0.78rem",
     color: "#64748b",
   },
   footerBrand: {
     fontWeight: 700,
     color: "#94a3b8",
-    letterSpacing: "0.06em",
   },
   footerLore: {
     color: "#64748b",
   },
   footerUsers: {
-    color: "#00f0ff",
+    color: "#38bdf8",
     fontWeight: 600,
   },
 };
