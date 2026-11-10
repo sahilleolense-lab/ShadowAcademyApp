@@ -1,17 +1,16 @@
 import React, { useState } from "react";
-import CashflowOverview from "../components/finance/CashflowOverview";
+import FinanceScopeSelector from "../components/finance/FinanceScopeSelector";
+import JointTreasuryHero from "../components/finance/JointTreasuryHero";
 import BillsTracker from "../components/finance/BillsTracker";
 import BudgetsList from "../components/finance/BudgetsList";
-import TransactionLedger from "../components/finance/TransactionLedger";
+import BankReconciliationLedger from "../components/finance/BankReconciliationLedger";
 import AddTransactionModal from "../components/finance/AddTransactionModal";
 import AddQuestModal from "../components/common/AddQuestModal";
-import { useApp } from "../context/AppContext";
-import { Coins, Sparkles, Plus } from "lucide-react";
+import { Coins, Plus } from "lucide-react";
 
 export default function Finance() {
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
-  const { currentUser } = useApp();
 
   return (
     <div style={styles.page}>
@@ -27,7 +26,7 @@ export default function Finance() {
               <span style={styles.badge}>HEART CHAKRA (ANAHATA)</span>
             </div>
             <p style={styles.subtitle}>
-              Sovereign wealth management, AI bank statement auditing, automated bills, and budget mastery for {currentUser.name}
+              Joint household treasury & individual sovereign ledgers for Sahil & Gloria • Statement reconciliation & live cashflow
             </p>
           </div>
         </div>
@@ -38,10 +37,20 @@ export default function Finance() {
         </button>
       </div>
 
-      <CashflowOverview onOpenAddTx={() => setIsAddTxOpen(true)} />
+      {/* Scope Selector: Joint Treasury | Sahil | Gloria | Evelyn | Charlee */}
+      <FinanceScopeSelector />
+
+      {/* Hero: Combined or Scoped Cashflow, Net Worth & Emergency Runway */}
+      <JointTreasuryHero onOpenAddTx={() => setIsAddTxOpen(true)} />
+
+      {/* Bills Tracker with Payer Attributes & Split Ratios */}
       <BillsTracker />
+
+      {/* Category Spending Disciplines */}
       <BudgetsList />
-      <TransactionLedger />
+
+      {/* Bank Statement Ingestion & Receipt Reconciliation Network */}
+      <BankReconciliationLedger />
 
       <AddTransactionModal
         isOpen={isAddTxOpen}

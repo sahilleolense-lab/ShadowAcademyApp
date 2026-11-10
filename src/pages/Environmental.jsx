@@ -3,6 +3,7 @@ import { useApp } from "../context/AppContext";
 import { sound } from "../utils/audio";
 import AddQuestModal from "../components/common/AddQuestModal";
 import TaskSquareCard from "../components/common/TaskSquareCard";
+import PantryInventoryHub from "../components/environmental/PantryInventoryHub";
 import {
   Home,
   Plus,
@@ -47,6 +48,9 @@ export default function Environmental() {
           <span>New Space Reset Quest</span>
         </button>
       </div>
+
+      {/* Living Pantry & Fridge Inventory Hub */}
+      <PantryInventoryHub />
 
       {/* Room Sanctuary Pills */}
       <div style={styles.roomsBar}>

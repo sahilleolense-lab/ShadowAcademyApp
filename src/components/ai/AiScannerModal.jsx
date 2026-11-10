@@ -30,6 +30,8 @@ export default function AiScannerModal() {
     geminiApiKey,
     setGeminiApiKey,
     todayTasks,
+    importBankStatementTransactions,
+    autoFeedReceiptLineItemsToPantry,
   } = useApp();
 
   const [scanType, setScanType] = useState("bank-statement");
@@ -123,17 +125,10 @@ export default function AiScannerModal() {
     if (!scanResult) return;
 
     if (scanType === "bank-statement" && scanResult.transactions) {
-      scanResult.transactions.forEach((tx) => {
-        addTransaction({
-          date: tx.date,
-          merchant: tx.merchant,
-          category: tx.category,
-          amount: tx.amount,
-          type: tx.type,
-          scannedFrom: "bank-statement",
-          notes: `Imported via AI Bank Statement Scan (${scanResult.institution})`,
-        });
-      });
+      importBankStatementTransactions(
+        scanResult.transactions,
+        `${scanResult.institution || "Bank"}_Statement.pdf`
+      );
       setImportedSuccess(true);
     } else if (scanType === "bill") {
       addTransaction({
@@ -143,19 +138,33 @@ export default function AiScannerModal() {
         amount: -Math.abs(scanResult.amountOwed),
         type: "expense",
         scannedFrom: "bill",
+        reconciliationStatus: "reconciled",
+        matchedReceiptName: `${scanResult.provider || "Utility"} Invoice`,
         notes: `AI Bill Import (${scanResult.billTitle})`,
       });
       setImportedSuccess(true);
     } else if (scanType === "food-receipt") {
-      addTransaction({
+      const createdTx = addTransaction({
         date: scanResult.date,
         merchant: scanResult.storeName,
         category: "Food & Groceries",
         amount: -Math.abs(scanResult.totalAmount),
         type: "expense",
         scannedFrom: "food-receipt",
+        reconciliationStatus: "reconciled",
+        matchedReceiptName: `${scanResult.storeName} Receipt Photo`,
+        lineItems: scanResult.items || [],
         notes: `AI Receipt: ${scanResult.items?.length || 0} items logged`,
       });
+
+      // Auto-feed extracted products directly to Environmental Living Pantry!
+      if (scanResult.items && scanResult.items.length > 0) {
+        autoFeedReceiptLineItemsToPantry(
+          scanResult.items,
+          `${scanResult.storeName} Receipt`,
+          createdTx?.id
+        );
+      }
       setImportedSuccess(true);
     } else if (scanType === "task-proof" && selectedTask) {
       toggleTask(selectedTask.id);

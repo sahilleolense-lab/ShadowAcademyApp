@@ -5,6 +5,7 @@ import { INITIAL_USERS } from "../data/initialUsers";
 import { INITIAL_TASKS } from "../data/initialTasks";
 import { INITIAL_FINANCES } from "../data/initialFinances";
 import { INITIAL_GROCERY_BUDGET, INITIAL_GROCERY_REQUESTS } from "../data/initialGroceries";
+import { INITIAL_PANTRY_INVENTORY } from "../data/initialInventory";
 import { sound } from "../utils/audio";
 
 const AppContext = createContext(null);
@@ -71,6 +72,17 @@ export function AppProvider({ children }) {
     return saved ? JSON.parse(saved) : INITIAL_GROCERY_REQUESTS;
   });
 
+  // 10. Living Pantry & Refrigerator Inventory state (Environmental Sanctuary)
+  const [pantryInventory, setPantryInventory] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_PREFIX + "pantry_inventory");
+    return saved ? JSON.parse(saved) : INITIAL_PANTRY_INVENTORY;
+  });
+
+  // 11. Financial Command Scope ("joint" | "sahil" | "gloria" | "evelyn" | "charlee")
+  const [financeScope, setFinanceScope] = useState(() => {
+    return localStorage.getItem(STORAGE_KEY_PREFIX + "finance_scope") || "joint";
+  });
+
   // Sync state to LocalStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_PREFIX + "users", JSON.stringify(users));
@@ -107,6 +119,14 @@ export function AppProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_PREFIX + "grocery_requests", JSON.stringify(groceryRequests));
   }, [groceryRequests]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_PREFIX + "pantry_inventory", JSON.stringify(pantryInventory));
+  }, [pantryInventory]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_PREFIX + "finance_scope", financeScope);
+  }, [financeScope]);
 
   // Active User object
   const currentUser = useMemo(() => {
@@ -470,6 +490,8 @@ export function AppProvider({ children }) {
     setFinances(INITIAL_FINANCES);
     setGroceryBudget(INITIAL_GROCERY_BUDGET);
     setGroceryRequests(INITIAL_GROCERY_REQUESTS);
+    setPantryInventory(INITIAL_PANTRY_INVENTORY);
+    setFinanceScope("joint");
     setScannedDocuments([]);
     setVoiceLogs([]);
     localStorage.clear();
@@ -724,6 +746,298 @@ export function AppProvider({ children }) {
     sound.playClick();
   };
 
+  // Dynamic Scoped Financial Calculations (Joint Treasury vs. Personal Profiles)
+  const scopedFinances = useMemo(() => {
+    const isJoint = financeScope === "joint";
+
+    // 1. Scoped Accounts
+    const accounts = finances.accounts.filter((a) => {
+      if (isJoint) return true;
+      if (financeScope === "sahil") return a.userId === "sahil" || a.userId === "joint";
+      if (financeScope === "gloria") return a.userId === "gloria" || a.userId === "joint";
+      return a.userId === financeScope;
+    });
+
+    const liquidAccounts = accounts.filter((a) => a.type === "checking" || a.type === "savings");
+    const totalLiquidBalance = liquidAccounts.reduce((sum, a) => sum + (a.balance > 0 ? a.balance : 0), 0);
+    const totalCreditDebt = accounts
+      .filter((a) => a.type === "credit" || a.balance < 0)
+      .reduce((sum, a) => sum + Math.abs(a.balance < 0 ? a.balance : 0), 0);
+    const netWorth = totalLiquidBalance - totalCreditDebt;
+
+    // 2. Scoped Transactions
+    const transactions = finances.transactions.filter((tx) => {
+      if (isJoint) return true;
+      return tx.userId === financeScope;
+    });
+
+    const monthlyIncome = transactions
+      .filter((tx) => tx.type === "income" || tx.amount > 0)
+      .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+
+    const monthlyExpense = transactions
+      .filter((tx) => tx.type === "expense" || tx.amount < 0)
+      .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+
+    const netSavings = monthlyIncome - monthlyExpense;
+    const savingsRate = monthlyIncome > 0 ? Math.round((netSavings / monthlyIncome) * 100) : 0;
+    const runwayMonths = monthlyExpense > 0 ? (totalLiquidBalance / monthlyExpense).toFixed(1) : "12+";
+
+    // 3. Scoped Bills
+    const bills = finances.bills.filter((b) => {
+      if (isJoint) return true;
+      if (financeScope === "sahil") return b.payer === "sahil" || b.payer === "joint";
+      if (financeScope === "gloria") return b.payer === "gloria" || b.payer === "joint";
+      return b.payer === financeScope || b.userId === financeScope;
+    });
+
+    const upcomingBills = bills.filter((b) => b.status !== "paid");
+    const upcomingBillsTotal = upcomingBills.reduce((sum, b) => sum + b.amount, 0);
+
+    // 4. Reconciliation metrics
+    const reconciledCount = transactions.filter((tx) => tx.reconciliationStatus === "reconciled").length;
+    const pendingReceiptCount = transactions.filter((tx) => tx.reconciliationStatus === "pending_receipt").length;
+
+    // 5. Co-Sovereignty breakdown (Sahil vs Gloria side-by-side)
+    const sahilInflow = finances.transactions
+      .filter((tx) => tx.userId === "sahil" && (tx.type === "income" || tx.amount > 0))
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const gloriaInflow = finances.transactions
+      .filter((tx) => tx.userId === "gloria" && (tx.type === "income" || tx.amount > 0))
+      .reduce((sum, tx) => sum + tx.amount, 0);
+
+    const sahilBalance = finances.accounts
+      .filter((a) => a.userId === "sahil" && a.balance > 0)
+      .reduce((sum, a) => sum + a.balance, 0);
+    const gloriaBalance = finances.accounts
+      .filter((a) => a.userId === "gloria" && a.balance > 0)
+      .reduce((sum, a) => sum + a.balance, 0);
+
+    return {
+      scope: financeScope,
+      isJoint,
+      accounts,
+      transactions,
+      bills,
+      totalLiquidBalance,
+      totalCreditDebt,
+      netWorth,
+      monthlyIncome,
+      monthlyExpense,
+      netSavings,
+      savingsRate,
+      runwayMonths,
+      upcomingBillsTotal,
+      reconciledCount,
+      pendingReceiptCount,
+      coSovereign: {
+        sahilInflow,
+        gloriaInflow,
+        sahilBalance,
+        gloriaBalance,
+      },
+    };
+  }, [finances, financeScope]);
+
+  // Ingest transactions from an uploaded/scanned bank statement
+  const importBankStatementTransactions = (statementEntries, statementFilename = "Bank_Statement_Upload.pdf") => {
+    const newTxs = statementEntries.map((entry, index) => {
+      const isExpense = entry.amount < 0 || entry.type === "expense";
+      return {
+        id: "tx-stmt-" + Date.now() + "-" + index,
+        userId: entry.userId || (financeScope === "joint" ? "sahil" : financeScope),
+        date: entry.date || todayStr,
+        merchant: entry.merchant || "Bank Line Item",
+        category: entry.category || "General",
+        amount: isExpense ? -Math.abs(entry.amount) : Math.abs(entry.amount),
+        type: isExpense ? "expense" : "income",
+        status: "cleared",
+        importedFrom: "bank_statement",
+        reconciliationStatus: isExpense ? "pending_receipt" : "cleared",
+        statementRef: statementFilename,
+        notes: entry.notes || `Imported statement transaction from ${statementFilename}`,
+        lineItems: entry.lineItems || [],
+      };
+    });
+
+    setFinances((prev) => ({
+      ...prev,
+      transactions: [...newTxs, ...prev.transactions],
+    }));
+
+    sound.playCoins();
+    awardXp(35);
+    triggerConfetti();
+    return newTxs;
+  };
+
+  // Auto-feed parsed grocery/food receipt line items directly into Environmental Living Pantry
+  const autoFeedReceiptLineItemsToPantry = (lineItems, receiptName = "Receipt", txId = null) => {
+    if (!lineItems || lineItems.length === 0) return;
+
+    const newPantryEntries = lineItems.map((item, idx) => {
+      const lower = (item.name || "").toLowerCase();
+      let category = "Pantry Staples";
+      let shelfLifeDays = 30;
+      let location = "Pantry - Shelf";
+
+      if (
+        lower.includes("blueberr") ||
+        lower.includes("berr") ||
+        lower.includes("avocado") ||
+        lower.includes("spinach") ||
+        lower.includes("apple") ||
+        lower.includes("banana") ||
+        lower.includes("salad") ||
+        lower.includes("kale") ||
+        lower.includes("produce")
+      ) {
+        category = "Produce";
+        shelfLifeDays = 7;
+        location = "Fridge - Crisper Drawer";
+      } else if (
+        lower.includes("milk") ||
+        lower.includes("egg") ||
+        lower.includes("yogurt") ||
+        lower.includes("cheese") ||
+        lower.includes("butter")
+      ) {
+        category = "Dairy & Eggs";
+        shelfLifeDays = 14;
+        location = "Fridge - Middle Rack";
+      } else if (
+        lower.includes("salmon") ||
+        lower.includes("chicken") ||
+        lower.includes("beef") ||
+        lower.includes("steak") ||
+        lower.includes("protein") ||
+        lower.includes("whey") ||
+        lower.includes("fish")
+      ) {
+        category = "Proteins";
+        shelfLifeDays = 5;
+        location = "Fridge - Cold Shelf";
+      }
+
+      return {
+        id: "pantry-auto-" + Date.now() + "-" + idx,
+        name: item.name,
+        category,
+        quantity: item.quantity || "1 unit",
+        dateAdded: todayStr,
+        shelfLifeDays,
+        status: "in_stock",
+        location,
+        estimatedRestockCost: item.price || 5.99,
+        reorderPriority: "medium",
+        scannedFromReceipt: txId,
+        notes: `Auto-cataloged from ${receiptName}`,
+      };
+    });
+
+    setPantryInventory((prev) => [...newPantryEntries, ...prev]);
+  };
+
+  // Reconcile a ledger transaction with an uploaded receipt photo
+  const reconcileTransaction = (txId, receiptName = "Verified Receipt Photo", extractedLineItems = []) => {
+    setFinances((prev) => {
+      const targetTx = prev.transactions.find((tx) => tx.id === txId);
+      if (!targetTx) return prev;
+
+      if (extractedLineItems && extractedLineItems.length > 0) {
+        autoFeedReceiptLineItemsToPantry(extractedLineItems, receiptName, txId);
+      }
+
+      return {
+        ...prev,
+        transactions: prev.transactions.map((tx) =>
+          tx.id === txId
+            ? {
+                ...tx,
+                reconciliationStatus: "reconciled",
+                matchedReceiptName: receiptName,
+                lineItems: extractedLineItems.length > 0 ? extractedLineItems : tx.lineItems || [],
+              }
+            : tx
+        ),
+      };
+    });
+
+    sound.playApproval();
+    triggerConfetti();
+  };
+
+  // Living Pantry actions
+  const addPantryItem = (itemData) => {
+    const newItem = {
+      id: "pantry-" + Date.now(),
+      name: itemData.name.trim(),
+      category: itemData.category || "Pantry Staples",
+      quantity: itemData.quantity || "1 unit",
+      dateAdded: itemData.dateAdded || todayStr,
+      shelfLifeDays: parseInt(itemData.shelfLifeDays, 10) || 14,
+      status: itemData.status || "in_stock",
+      location: itemData.location || "Pantry",
+      estimatedRestockCost: parseFloat(itemData.estimatedRestockCost) || 6.99,
+      reorderPriority: itemData.reorderPriority || "medium",
+      scannedFromReceipt: null,
+      notes: itemData.notes || "",
+    };
+
+    setPantryInventory((prev) => [newItem, ...prev]);
+    sound.playClick();
+    return newItem;
+  };
+
+  const updatePantryItem = (itemId, updates) => {
+    setPantryInventory((prev) =>
+      prev.map((item) => (item.id === itemId ? { ...item, ...updates } : item))
+    );
+    sound.playClick();
+  };
+
+  const cyclePantryStock = (itemId) => {
+    setPantryInventory((prev) =>
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        let nextStatus = "in_stock";
+        if (item.status === "in_stock") nextStatus = "low_stock";
+        else if (item.status === "low_stock") nextStatus = "depleted";
+        else nextStatus = "in_stock";
+
+        return { ...item, status: nextStatus };
+      })
+    );
+    sound.playClick();
+  };
+
+  const deletePantryItem = (itemId) => {
+    setPantryInventory((prev) => prev.filter((item) => item.id !== itemId));
+    sound.playClick();
+  };
+
+  const requestPantryRestock = (itemId) => {
+    const item = pantryInventory.find((p) => p.id === itemId);
+    if (!item) return;
+
+    addGroceryRequest({
+      requesterId: activeUserId,
+      title: item.name,
+      category:
+        item.category === "Produce" || item.category === "Dairy & Eggs" || item.category === "Proteins"
+          ? "Groceries"
+          : "Household Essentials",
+      estimatedCost: item.estimatedRestockCost || 7.5,
+      pointCost: 0,
+      priority: item.reorderPriority || "high",
+      notes: `Restock request from Environmental Living Pantry (${item.quantity}) at ${item.location}`,
+    });
+
+    updatePantryItem(itemId, { status: "low_stock" });
+    sound.playCoins();
+    triggerConfetti();
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -736,6 +1050,7 @@ export function AppProvider({ children }) {
         tasks,
         userTasks,
         todayTasks,
+        todayStr,
         dailyScoreData,
         toggleTask,
         toggleSubtask,
@@ -769,6 +1084,20 @@ export function AppProvider({ children }) {
         updateGroceryBudgetLimit,
         markGroceryPurchased,
         deleteGroceryRequest,
+        // Financial Energy Hub Scoping & Reconciliation
+        financeScope,
+        setFinanceScope,
+        scopedFinances,
+        importBankStatementTransactions,
+        reconcileTransaction,
+        autoFeedReceiptLineItemsToPantry,
+        // Living Pantry & Refrigerator Inventory (Environmental Sphere)
+        pantryInventory,
+        addPantryItem,
+        updatePantryItem,
+        cyclePantryStock,
+        deletePantryItem,
+        requestPantryRestock,
         // Modal states
         isScannerOpen,
         setIsScannerOpen,

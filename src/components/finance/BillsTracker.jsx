@@ -12,11 +12,9 @@ import {
 } from "lucide-react";
 
 export default function BillsTracker() {
-  const { finances, currentUser, payBill, setIsScannerOpen } = useApp();
+  const { scopedFinances, payBill, setIsScannerOpen } = useApp();
 
-  const userBills = finances.bills.filter(
-    (b) => b.userId === currentUser.id || b.userId === "sahil"
-  );
+  const userBills = scopedFinances.bills;
 
   const unpaidTotal = userBills
     .filter((b) => b.status !== "paid")
@@ -66,9 +64,26 @@ export default function BillsTracker() {
             >
               <div style={styles.cardTop}>
                 <div>
-                  <span style={styles.billCategory}>{bill.category}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                    <span style={styles.billCategory}>{bill.category}</span>
+                    <span style={{
+                      fontSize: "10px",
+                      fontWeight: "700",
+                      padding: "2px 6px",
+                      borderRadius: "6px",
+                      background: bill.payer === "joint" ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.08)",
+                      color: bill.payer === "joint" ? "#34d399" : "#cbd5e1",
+                    }}>
+                      {bill.payer === "joint" ? "🏛️ Joint Shared" : `@${bill.payer || bill.userId}`}
+                    </span>
+                  </div>
                   <h4 style={styles.billTitle}>{bill.title}</h4>
                   <span style={styles.providerName}>{bill.provider}</span>
+                  {bill.split && (
+                    <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px", fontStyle: "italic" }}>
+                      {bill.split}
+                    </div>
+                  )}
                 </div>
                 <div style={styles.amountCol}>
                   <span style={styles.amount}>${bill.amount.toFixed(2)}</span>
