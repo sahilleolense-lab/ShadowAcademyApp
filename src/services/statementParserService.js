@@ -291,9 +291,29 @@ export function categorizeTransaction(merchant, amount = 0) {
     return "Investment & Savings";
   }
 
+  // Credit Card Payments & Debt Paydown
+  if (m.includes("capital one") || m.includes("card payment") || m.includes("cc pmt") || m.includes("mobile pmt ca0")) {
+    return "Credit Card Paydown";
+  }
+
+  // Loans & Financing
+  if (m.includes("onemain") || m.includes("loan") || m.includes("ach pay omf")) {
+    return "Recurring Loans & Financing";
+  }
+
+  // Account Transfers
+  if (m.includes("transfer to chk") || m.includes("transfer to") || m.includes("transfer from chk")) {
+    return "Account Transfers";
+  }
+
+  // Family Wire Transfers
+  if (m.includes("wire") || m.includes("wire fee")) {
+    return "Family Wire Transfers";
+  }
+
   // Insurance & Protection
   if (m.includes("state farm") || m.includes("geico") || m.includes("progressive") || m.includes("insurance")) {
-    return "Housing & Living";
+    return "Insurance";
   }
 
   return amount > 0 ? "Professional Income" : "General Expense";
@@ -826,24 +846,24 @@ export const GLORIA_CHASE_SEP2026_DATA = {
   totalCredits: 2600.00,
   totalDebits: 9677.33,
   rawEntries: [
-    { rawDate: "08/20", merchant: "Capital One Mobile Pmt CA0D4641D70E583 Web ID: 9279744380", amount: -1517.38, notes: "Capital One Card Payment" },
-    { rawDate: "08/24", merchant: "08/23 Online Transfer To Chk ...5345 Transaction#: 30528945256", amount: -2000.00, notes: "Transfer to Chk 5345" },
-    { rawDate: "08/26", merchant: "Online Transfer From Chk ...3920 Transaction#: 30561639917", amount: 1000.00, notes: "Transfer from Chk 3920" },
-    { rawDate: "08/26", merchant: "Capital One Mobile Pmt CA04Fbdffb71Afe Web ID: 9279744380", amount: -1994.81, notes: "Capital One Card Payment" },
-    { rawDate: "08/27", merchant: "08/27 Online Transfer To Chk ...3920 Transaction#: 30567698780", amount: -300.00, notes: "Transfer to Chk 3920" },
-    { rawDate: "08/28", merchant: "08/28 Online Transfer To Chk ...4171 Transaction#: 30590805393", amount: -500.00, notes: "Transfer to Chk 4171" },
-    { rawDate: "08/31", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, notes: "JPMorgan Chase Payroll Deposit" },
-    { rawDate: "09/01", merchant: "State Farm Ro 27 Cpc-Client PPD ID: 9000313004", amount: -65.47, notes: "State Farm Insurance Auto-Draft" },
-    { rawDate: "09/01", merchant: "Card Purchase With Pin 09/01 Netflix.Com Los Gatos CA Card 6479", amount: -19.99, notes: "Netflix Monthly Streaming" },
-    { rawDate: "09/08", merchant: "09/08 Consumer Online International Wire A/C: Foreign Cur Bus Acct Bk 1 Columbus Newark De 197132107 US Org: 00000000748101257 Gloria Vazquez Ben:/50100211752420 Sahil Deepak Kargutkar Ref: P1109/IN/Ocmt/Inr36577,52/Exch/91.4438/Cntr/17685737/Cct/Mtnn9Cvz00 Ae Trn: 8217700251Re", amount: -400.00, notes: "International Wire Transfer (Gloria to Sahil)" },
-    { rawDate: "09/08", merchant: "Capital One Mobile Pmt CA09Fedeeaa95Ef Web ID: 9279744380", amount: -110.00, notes: "Capital One Card Payment" },
-    { rawDate: "09/08", merchant: "Consumer Online Fx Intl Wire Fee", amount: -5.00, notes: "FX International Wire Fee" },
-    { rawDate: "09/11", merchant: "Zelle Payment To Ohhh Donnnnaa Jpm99Cw77A3C", amount: -22.00, notes: "Zelle Transfer Payment" },
-    { rawDate: "09/14", merchant: "Onemain ACH Pay Omf Pmt 502457473 Web ID: 3352530440", amount: -428.57, notes: "Recurring Loan ACH" },
-    { rawDate: "09/14", merchant: "09/12 Online Transfer To Chk ...3920 Transaction#: 30790627052", amount: -500.00, notes: "Transfer to Chk 3920" },
-    { rawDate: "09/15", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, notes: "JPMorgan Chase Payroll Deposit" },
-    { rawDate: "09/17", merchant: "09/17 Online Transfer To Chk ...3920 Transaction#: 30853052186", amount: -500.00, notes: "Transfer to Chk 3920" },
-    { rawDate: "09/17", merchant: "Capital One Mobile Pmt CA00572A3213995 Web ID: 9279744380", amount: -1314.11, notes: "Capital One Card Payment" },
+    { rawDate: "08/20", merchant: "Capital One Mobile Pmt CA0D4641D70E583 Web ID: 9279744380", amount: -1517.38, runningBalance: 11734.85, notes: "Capital One Card Payment" },
+    { rawDate: "08/24", merchant: "08/23 Online Transfer To Chk ...5345 Transaction#: 30528945256", amount: -2000.00, runningBalance: 9734.85, notes: "Transfer to Chk 5345" },
+    { rawDate: "08/26", merchant: "Online Transfer From Chk ...3920 Transaction#: 30561639917", amount: 1000.00, runningBalance: 10734.85, notes: "Transfer from Chk 3920" },
+    { rawDate: "08/26", merchant: "Capital One Mobile Pmt CA04Fbdffb71Afe Web ID: 9279744380", amount: -1994.81, runningBalance: 8740.04, notes: "Capital One Card Payment" },
+    { rawDate: "08/27", merchant: "08/27 Online Transfer To Chk ...3920 Transaction#: 30567698780", amount: -300.00, runningBalance: 8440.04, notes: "Transfer to Chk 3920" },
+    { rawDate: "08/28", merchant: "08/28 Online Transfer To Chk ...4171 Transaction#: 30590805393", amount: -500.00, runningBalance: 7940.04, notes: "Transfer to Chk 4171" },
+    { rawDate: "08/31", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, runningBalance: 8740.04, notes: "JPMorgan Chase Payroll Deposit" },
+    { rawDate: "09/01", merchant: "State Farm Ro 27 Cpc-Client PPD ID: 9000313004", amount: -65.47, runningBalance: 8674.57, notes: "State Farm Insurance Auto-Draft" },
+    { rawDate: "09/01", merchant: "Card Purchase With Pin 09/01 Netflix.Com Los Gatos CA Card 6479", amount: -19.99, runningBalance: 8654.58, notes: "Netflix Monthly Streaming" },
+    { rawDate: "09/08", merchant: "09/08 Consumer Online International Wire A/C: Foreign Cur Bus Acct Bk 1 Columbus Newark De 197132107 US Org: 00000000748101257 Gloria Vazquez Ben:/50100211752420 Sahil Deepak Kargutkar Ref: P1109/IN/Ocmt/Inr36577,52/Exch/91.4438/Cntr/17685737/Cct/Mtnn9Cvz00 Ae Trn: 8217700251Re", amount: -400.00, runningBalance: 8254.58, notes: "International Wire Transfer (Gloria to Sahil)" },
+    { rawDate: "09/08", merchant: "Capital One Mobile Pmt CA09Fedeeaa95Ef Web ID: 9279744380", amount: -110.00, runningBalance: 8144.58, notes: "Capital One Card Payment" },
+    { rawDate: "09/08", merchant: "Consumer Online Fx Intl Wire Fee", amount: -5.00, runningBalance: 8139.58, notes: "FX International Wire Fee" },
+    { rawDate: "09/11", merchant: "Zelle Payment To Ohhh Donnnnaa Jpm99Cw77A3C", amount: -22.00, runningBalance: 8117.58, notes: "Zelle Transfer Payment" },
+    { rawDate: "09/14", merchant: "Onemain ACH Pay Omf Pmt 502457473 Web ID: 3352530440", amount: -428.57, runningBalance: 7689.01, notes: "Recurring Loan ACH" },
+    { rawDate: "09/14", merchant: "09/12 Online Transfer To Chk ...3920 Transaction#: 30790627052", amount: -500.00, runningBalance: 7189.01, notes: "Transfer to Chk 3920" },
+    { rawDate: "09/15", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, runningBalance: 7989.01, notes: "JPMorgan Chase Payroll Deposit" },
+    { rawDate: "09/17", merchant: "09/17 Online Transfer To Chk ...3920 Transaction#: 30853052186", amount: -500.00, runningBalance: 7489.01, notes: "Transfer to Chk 3920" },
+    { rawDate: "09/17", merchant: "Capital One Mobile Pmt CA00572A3213995 Web ID: 9279744380", amount: -1314.11, runningBalance: 6174.90, notes: "Capital One Card Payment" },
   ],
 };
 
@@ -944,6 +964,7 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
       statementRef: statementFileName,
       notes: raw.notes || `Statement transaction from ${statementFileName}`,
       lineItems: raw.lineItems || [],
+      runningBalance: raw.runningBalance || null,
       // Recurring metadata
       isRecurringCandidate: recurringInfo.isRecurring,
       recurrenceInterval: recurringInfo.interval || null,
