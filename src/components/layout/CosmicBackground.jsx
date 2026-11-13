@@ -1,99 +1,85 @@
 import React, { useEffect, useRef, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 
-// Sphere-specific ambient atmospheric themes
-const SPHERE_THEMES = {
+// Sphere-specific psychedelic palette overrides
+const PSYCHEDELIC_THEMES = {
   "/": {
-    id: "cockpit",
     name: "Master Cockpit",
-    aurora1: "rgba(124, 58, 237, 0.22)",
-    aurora2: "rgba(0, 240, 255, 0.16)",
-    aurora3: "rgba(79, 70, 229, 0.14)",
-    particleRgb: "168, 85, 247",
-    dustRgb: "0, 240, 255",
-    accentColor: "#00f0ff",
-    hasShootingStars: true,
+    palette: [
+      { r: 124, g: 58, b: 237 },  // Electric Violet
+      { r: 236, g: 72, b: 153 },  // Neon Magenta
+      { r: 0, g: 240, b: 255 },    // Laser Cyan
+      { r: 16, g: 185, b: 129 },   // Cyber Emerald
+      { r: 245, g: 158, b: 11 },   // Solar Gold
+    ],
+    mandalaColor: "rgba(0, 240, 255, 0.12)",
+    accentAura: "rgba(124, 58, 237, 0.4)",
+    glowSecondary: "rgba(236, 72, 153, 0.35)",
   },
   "/finance": {
-    id: "finance",
     name: "Financial Energy",
-    aurora1: "rgba(16, 185, 129, 0.26)",
-    aurora2: "rgba(5, 150, 105, 0.18)",
-    aurora3: "rgba(0, 240, 255, 0.15)",
-    particleRgb: "16, 185, 129",
-    dustRgb: "245, 158, 11", // Gold wealth spores
-    accentColor: "#10b981",
-    hasMatrixDust: true,
+    palette: [
+      { r: 16, g: 185, b: 129 },   // Heart Emerald
+      { r: 5, g: 150, b: 105 },    // Deep Jade
+      { r: 0, g: 240, b: 255 },    // Laser Cyan
+      { r: 245, g: 158, b: 11 },   // Sovereign Gold
+      { r: 147, g: 51, b: 234 },   // Mystic Purple
+    ],
+    mandalaColor: "rgba(16, 185, 129, 0.18)",
+    accentAura: "rgba(16, 185, 129, 0.45)",
+    glowSecondary: "rgba(245, 158, 11, 0.35)",
   },
   "/physical": {
-    id: "physical",
     name: "Physical Energy",
-    aurora1: "rgba(239, 68, 68, 0.24)",
-    aurora2: "rgba(185, 28, 28, 0.16)",
-    aurora3: "rgba(249, 115, 22, 0.14)",
-    particleRgb: "239, 68, 68",
-    dustRgb: "252, 165, 165",
-    accentColor: "#ef4444",
-  },
-  "/environmental": {
-    id: "environmental",
-    name: "Environmental Energy",
-    aurora1: "rgba(249, 115, 22, 0.24)",
-    aurora2: "rgba(194, 65, 12, 0.18)",
-    aurora3: "rgba(234, 179, 8, 0.14)",
-    particleRgb: "249, 115, 22",
-    dustRgb: "253, 186, 116",
-    accentColor: "#f97316",
-  },
-  "/family": {
-    id: "family",
-    name: "Family Energy",
-    aurora1: "rgba(234, 179, 8, 0.24)",
-    aurora2: "rgba(202, 138, 4, 0.16)",
-    aurora3: "rgba(245, 158, 11, 0.14)",
-    particleRgb: "234, 179, 8",
-    dustRgb: "254, 240, 138",
-    accentColor: "#eab308",
+    palette: [
+      { r: 239, g: 68, b: 68 },
+      { r: 249, g: 115, b: 22 },
+      { r: 220, g: 38, b: 38 },
+      { r: 244, g: 63, b: 94 },
+      { r: 245, g: 158, b: 11 },
+    ],
+    mandalaColor: "rgba(239, 68, 68, 0.18)",
+    accentAura: "rgba(239, 68, 68, 0.4)",
+    glowSecondary: "rgba(249, 115, 22, 0.35)",
   },
   "/academic": {
-    id: "academic",
     name: "Academic Energy",
-    aurora1: "rgba(59, 130, 246, 0.24)",
-    aurora2: "rgba(29, 78, 216, 0.18)",
-    aurora3: "rgba(0, 240, 255, 0.14)",
-    particleRgb: "59, 130, 246",
-    dustRgb: "147, 197, 253",
-    accentColor: "#3b82f6",
+    palette: [
+      { r: 59, g: 130, b: 246 },
+      { r: 0, g: 240, b: 255 },
+      { r: 139, g: 92, b: 246 },
+      { r: 37, g: 99, b: 235 },
+      { r: 16, g: 185, b: 129 },
+    ],
+    mandalaColor: "rgba(0, 240, 255, 0.18)",
+    accentAura: "rgba(59, 130, 246, 0.4)",
+    glowSecondary: "rgba(0, 240, 255, 0.35)",
   },
   "/shadow": {
-    id: "shadow",
     name: "Shadow Energy",
-    aurora1: "rgba(139, 92, 246, 0.26)",
-    aurora2: "rgba(91, 33, 182, 0.18)",
-    aurora3: "rgba(236, 72, 153, 0.14)",
-    particleRgb: "139, 92, 246",
-    dustRgb: "196, 181, 253",
-    accentColor: "#8b5cf6",
+    palette: [
+      { r: 139, g: 92, b: 246 },
+      { r: 236, g: 72, b: 153 },
+      { r: 88, g: 28, b: 135 },
+      { r: 76, g: 29, b: 149 },
+      { r: 0, g: 240, b: 255 },
+    ],
+    mandalaColor: "rgba(139, 92, 246, 0.2)",
+    accentAura: "rgba(139, 92, 246, 0.45)",
+    glowSecondary: "rgba(236, 72, 153, 0.35)",
   },
   "/spiritual": {
-    id: "spiritual",
     name: "Spiritual Energy",
-    aurora1: "rgba(236, 72, 153, 0.26)",
-    aurora2: "rgba(168, 85, 247, 0.18)",
-    aurora3: "rgba(244, 114, 182, 0.14)",
-    particleRgb: "236, 72, 153",
-    dustRgb: "249, 168, 212",
-    accentColor: "#ec4899",
-  },
-  "/groceries": {
-    id: "groceries",
-    name: "Living Pantry & Groceries",
-    aurora1: "rgba(16, 185, 129, 0.24)",
-    aurora2: "rgba(4, 120, 87, 0.18)",
-    aurora3: "rgba(52, 211, 153, 0.14)",
-    particleRgb: "16, 185, 129",
-    dustRgb: "110, 231, 183",
-    accentColor: "#10b981",
+    palette: [
+      { r: 236, g: 72, b: 153 },
+      { r: 168, g: 85, b: 247 },
+      { r: 217, g: 70, b: 239 },
+      { r: 0, g: 240, b: 255 },
+      { r: 245, g: 158, b: 11 },
+    ],
+    mandalaColor: "rgba(236, 72, 153, 0.2)",
+    accentAura: "rgba(236, 72, 153, 0.45)",
+    glowSecondary: "rgba(168, 85, 247, 0.35)",
   },
 };
 
@@ -101,15 +87,14 @@ export default function CosmicBackground() {
   const canvasRef = useRef(null);
   const location = useLocation();
 
-  // Active theme based on current route
-  const currentTheme = useMemo(() => {
-    return SPHERE_THEMES[location.pathname] || SPHERE_THEMES["/"];
+  const activeTheme = useMemo(() => {
+    return PSYCHEDELIC_THEMES[location.pathname] || PSYCHEDELIC_THEMES["/"];
   }, [location.pathname]);
 
-  const themeRef = useRef(currentTheme);
-  themeRef.current = currentTheme;
+  const themeRef = useRef(activeTheme);
+  themeRef.current = activeTheme;
 
-  // Track mouse coordinates for interactive spotlight and particle physics
+  // Track mouse coordinates for interactive psychedelic flow
   const mouseRef = useRef({ x: -1000, y: -1000, active: false });
 
   useEffect(() => {
@@ -118,22 +103,12 @@ export default function CosmicBackground() {
       mouseRef.current.y = e.clientY;
       mouseRef.current.active = true;
 
-      // Update CSS variables for universal cursor spotlight
       document.documentElement.style.setProperty("--mouse-x", `${e.clientX}px`);
       document.documentElement.style.setProperty("--mouse-y", `${e.clientY}px`);
     };
 
-    const handleMouseLeave = () => {
-      mouseRef.current.active = false;
-    };
-
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    document.addEventListener("mouseleave", handleMouseLeave);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-    };
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
   useEffect(() => {
@@ -152,58 +127,114 @@ export default function CosmicBackground() {
     };
     window.addEventListener("resize", handleResize);
 
-    // Living constellation particles
-    const particleCount = 110;
+    // Multi-layered psychedelic particles
+    const particleCount = 140;
     const particles = Array.from({ length: particleCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: (Math.random() - 0.5) * 0.45,
-      baseRadius: Math.random() * 1.8 + 0.6,
-      radius: Math.random() * 1.8 + 0.6,
-      alpha: Math.random() * 0.7 + 0.2,
-      pulseSpeed: Math.random() * 0.02 + 0.005,
-      isDust: Math.random() > 0.6,
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: (Math.random() - 0.5) * 0.6,
+      radius: Math.random() * 2.4 + 0.8,
+      alpha: Math.random() * 0.85 + 0.15,
+      pulseSpeed: Math.random() * 0.025 + 0.008,
+      colorIndex: Math.floor(Math.random() * 5),
+      orbitAngle: Math.random() * Math.PI * 2,
+      orbitSpeed: (Math.random() - 0.5) * 0.015,
     }));
 
-    // Shooting stars queue
+    // Cosmic shooting stars
     const shootingStars = [];
-    let lastShootingStarTime = Date.now();
+    let lastStarTime = Date.now();
 
-    const createShootingStar = () => {
-      shootingStars.push({
-        x: Math.random() * (width * 0.75),
-        y: Math.random() * (height * 0.4),
-        length: Math.random() * 90 + 50,
-        speed: Math.random() * 10 + 12,
-        angle: Math.PI / 4 + (Math.random() - 0.5) * 0.25,
-        opacity: 1,
-        fadeSpeed: 0.025,
-      });
-    };
+    let time = 0;
 
     const render = () => {
-      ctx.clearRect(0, 0, width, height);
+      time += 0.012;
 
-      const activeTheme = themeRef.current;
+      // Deep cosmic dark base
+      ctx.fillStyle = "#030611";
+      ctx.fillRect(0, 0, width, height);
+
+      const theme = themeRef.current;
+      const palette = theme.palette;
       const mouse = mouseRef.current;
 
-      // Occasional shooting star (every 4-7 seconds on cockpit/finance)
-      if (
-        (activeTheme.hasShootingStars || activeTheme.id === "finance") &&
-        Date.now() - lastShootingStarTime > 4500 &&
-        Math.random() < 0.03
-      ) {
-        createShootingStar();
-        lastShootingStarTime = Date.now();
+      // -------------------------------------------------------------
+      // 1. PSYCHEDELIC FLUID PLASMA WAVE OVERLAY
+      // -------------------------------------------------------------
+      const plasmaCols = 4;
+      for (let i = 0; i < plasmaCols; i++) {
+        const color = palette[i % palette.length];
+        const cx = (width * (i + 1)) / (plasmaCols + 1) + Math.sin(time * 0.8 + i) * 120;
+        const cy = height * 0.45 + Math.cos(time * 0.6 + i * 1.5) * 140;
+        const r = Math.min(width, height) * (0.45 + Math.sin(time + i) * 0.08);
+
+        const radial = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        radial.addColorStop(0, `rgba(${color.r}, ${color.g}, ${color.b}, 0.22)`);
+        radial.addColorStop(0.5, `rgba(${color.r}, ${color.g}, ${color.b}, 0.08)`);
+        radial.addColorStop(1, "transparent");
+
+        ctx.fillStyle = radial;
+        ctx.fillRect(0, 0, width, height);
       }
 
-      // Render shooting stars
+      // -------------------------------------------------------------
+      // 2. SACRED GEOMETRY / PSYCHEDELIC MANDALA (Center-Right Bridge)
+      // -------------------------------------------------------------
+      const mandalaX = width * 0.65;
+      const mandalaY = height * 0.42;
+      const baseRadius = Math.min(width, height) * 0.28;
+      const ringCount = 5;
+
+      ctx.save();
+      ctx.translate(mandalaX, mandalaY);
+      ctx.rotate(time * 0.08);
+
+      for (let r = 1; r <= ringCount; r++) {
+        const currentR = (baseRadius / ringCount) * r;
+        ctx.beginPath();
+        ctx.arc(0, 0, currentR, 0, Math.PI * 2);
+        ctx.strokeStyle = theme.mandalaColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Hexagram / 12-petaled petal geometry
+        const petals = 12;
+        for (let p = 0; p < petals; p++) {
+          const angle = (Math.PI * 2 / petals) * p + (r % 2 === 0 ? time * 0.05 : -time * 0.05);
+          const px = Math.cos(angle) * currentR;
+          const py = Math.sin(angle) * currentR;
+
+          ctx.beginPath();
+          ctx.arc(px, py, currentR * 0.35, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${palette[r % palette.length].r}, ${palette[r % palette.length].g}, ${palette[r % palette.length].b}, 0.06)`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // -------------------------------------------------------------
+      // 3. SHOOTING STARS / METEORS
+      // -------------------------------------------------------------
+      if (Date.now() - lastStarTime > 3200 && Math.random() < 0.05) {
+        shootingStars.push({
+          x: Math.random() * (width * 0.7),
+          y: Math.random() * (height * 0.35),
+          length: Math.random() * 110 + 60,
+          speed: Math.random() * 12 + 14,
+          angle: Math.PI / 4 + (Math.random() - 0.5) * 0.2,
+          opacity: 1,
+          color: palette[Math.floor(Math.random() * palette.length)],
+        });
+        lastStarTime = Date.now();
+      }
+
       for (let i = shootingStars.length - 1; i >= 0; i--) {
         const star = shootingStars[i];
         star.x += Math.cos(star.angle) * star.speed;
         star.y += Math.sin(star.angle) * star.speed;
-        star.opacity -= star.fadeSpeed;
+        star.opacity -= 0.024;
 
         if (star.opacity <= 0 || star.x > width || star.y > height) {
           shootingStars.splice(i, 1);
@@ -214,65 +245,61 @@ export default function CosmicBackground() {
         const tailY = star.y - Math.sin(star.angle) * star.length;
 
         const grad = ctx.createLinearGradient(tailX, tailY, star.x, star.y);
-        grad.addColorStop(0, `rgba(${activeTheme.dustRgb}, 0)`);
-        grad.addColorStop(1, `rgba(${activeTheme.dustRgb}, ${star.opacity * 0.85})`);
+        grad.addColorStop(0, `rgba(${star.color.r}, ${star.color.g}, ${star.color.b}, 0)`);
+        grad.addColorStop(1, `rgba(255, 255, 255, ${star.opacity * 0.95})`);
 
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
         ctx.lineTo(star.x, star.y);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        // Head glow
         ctx.beginPath();
-        ctx.arc(star.x, star.y, 2, 0, Math.PI * 2);
+        ctx.arc(star.x, star.y, 2.5, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = activeTheme.accentColor;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `rgb(${star.color.r}, ${star.color.g}, ${star.color.b})`;
         ctx.fill();
         ctx.shadowBlur = 0;
       }
 
-      // Update and draw living constellation particles
+      // -------------------------------------------------------------
+      // 4. LIVING PARTICLES & LUMINOUS CONSTELLATIONS
+      // -------------------------------------------------------------
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
-        // Move particle
         p.x += p.vx;
         p.y += p.vy;
 
-        // Bounce gently at screen boundaries
         if (p.x < 0 || p.x > width) p.vx *= -1;
         if (p.y < 0 || p.y > height) p.vy *= -1;
 
-        // Interactive mouse interaction: subtle repulsion aura
+        // Interactive mouse gravity
         if (mouse.active) {
           const dx = p.x - mouse.x;
           const dy = p.y - mouse.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 130 && dist > 0) {
-            const force = (130 - dist) / 130;
-            p.x += (dx / dist) * force * 1.8;
-            p.y += (dy / dist) * force * 1.8;
+          if (dist < 150 && dist > 0) {
+            const force = (150 - dist) / 150;
+            p.x += (dx / dist) * force * 2.2;
+            p.y += (dy / dist) * force * 2.2;
           }
         }
 
-        // Pulse alpha
         p.alpha += p.pulseSpeed;
-        if (p.alpha > 0.85 || p.alpha < 0.2) {
-          p.pulseSpeed = -p.pulseSpeed;
-        }
+        if (p.alpha > 0.95 || p.alpha < 0.2) p.pulseSpeed = -p.pulseSpeed;
 
-        const rgb = p.isDust ? activeTheme.dustRgb : activeTheme.particleRgb;
+        const c = palette[p.colorIndex % palette.length];
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${p.alpha})`;
+        ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${p.alpha})`;
 
-        if (p.radius > 1.2) {
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = activeTheme.accentColor;
+        if (p.radius > 1.4) {
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = `rgb(${c.r}, ${c.g}, ${c.b})`;
         } else {
           ctx.shadowBlur = 0;
         }
@@ -280,20 +307,20 @@ export default function CosmicBackground() {
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Draw luminous connection filaments between nearby particles
+        // Draw iridescent connection filaments
         for (let j = i + 1; j < particles.length; j++) {
           const p2 = particles[j];
           const dx = p.x - p2.x;
           const dy = p.y - p2.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
 
-          if (dist < 85) {
-            const filamentAlpha = (1 - dist / 85) * 0.16;
+          if (dist < 80) {
+            const filamentAlpha = (1 - dist / 80) * 0.18;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(${activeTheme.particleRgb}, ${filamentAlpha})`;
-            ctx.lineWidth = 0.8;
+            ctx.strokeStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${filamentAlpha})`;
+            ctx.lineWidth = 0.9;
             ctx.stroke();
           }
         }
@@ -312,37 +339,31 @@ export default function CosmicBackground() {
 
   return (
     <div style={styles.container}>
-      {/* Living HTML5 Particle & Constellation Canvas */}
+      {/* Dynamic Psychedelic HTML5 Canvas */}
       <canvas ref={canvasRef} style={styles.canvas} />
 
-      {/* Dynamic Ambient Fluid Aurora 1 (Top / Center) */}
+      {/* High-Definition Psychedelic Nebula Fluid Aurora 1 */}
       <div
-        className="ambient-aurora ambient-aurora-1"
-        style={{
-          background: `radial-gradient(circle, ${currentTheme.aurora1} 0%, transparent 70%)`,
-        }}
+        className="psychedelic-orb psychedelic-orb-magenta"
+        style={{ background: `radial-gradient(circle, ${activeTheme.accentAura} 0%, transparent 70%)` }}
       />
 
-      {/* Dynamic Ambient Fluid Aurora 2 (Bottom Right) */}
+      {/* High-Definition Psychedelic Nebula Fluid Aurora 2 */}
       <div
-        className="ambient-aurora ambient-aurora-2"
-        style={{
-          background: `radial-gradient(circle, ${currentTheme.aurora2} 0%, transparent 70%)`,
-        }}
+        className="psychedelic-orb psychedelic-orb-cyan"
+        style={{ background: `radial-gradient(circle, ${activeTheme.glowSecondary} 0%, transparent 70%)` }}
       />
 
-      {/* Dynamic Ambient Fluid Aurora 3 (Left / Mid) */}
+      {/* High-Definition Psychedelic Nebula Fluid Aurora 3 */}
       <div
-        className="ambient-aurora ambient-aurora-3"
-        style={{
-          background: `radial-gradient(circle, ${currentTheme.aurora3} 0%, transparent 70%)`,
-        }}
+        className="psychedelic-orb psychedelic-orb-emerald"
+        style={{ background: "radial-gradient(circle, rgba(16, 185, 129, 0.35) 0%, transparent 70%)" }}
       />
 
-      {/* Subtle Micro-Holographic Scanline Texture */}
+      {/* Ambient sacred holographic cyber grid */}
       <div className="ambient-hologram-grid" />
 
-      {/* Global Interactive Cursor Spotlight */}
+      {/* Interactive cursor luminous spotlight */}
       <div className="cursor-spotlight-overlay" />
     </div>
   );
@@ -355,7 +376,7 @@ const styles = {
     zIndex: 0,
     pointerEvents: "none",
     overflow: "hidden",
-    background: "#030712",
+    background: "#030611",
   },
   canvas: {
     position: "absolute",

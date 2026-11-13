@@ -565,12 +565,14 @@ export default function BankReconciliationLedger() {
 
 const styles = {
   card: {
-    background: "rgba(15, 23, 42, 0.7)",
-    border: "1px solid rgba(255, 255, 255, 0.08)",
+    background: "rgba(12, 18, 36, 0.68)",
+    backdropFilter: "blur(28px) saturate(180%)",
+    WebkitBackdropFilter: "blur(28px) saturate(180%)",
+    border: "1px solid rgba(255, 255, 255, 0.12)",
+    boxShadow: "0 16px 40px -10px rgba(0, 0, 0, 0.7), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18)",
     borderRadius: "20px",
     padding: "24px",
     marginBottom: "24px",
-    backdropFilter: "blur(12px)",
   },
   header: {
     display: "flex",
