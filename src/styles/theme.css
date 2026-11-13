@@ -1,11 +1,26 @@
-/* Cosmic Glassmorphic Cyber-Mystic Design System */
+/* ==========================================================================
+   Cosmic Glassmorphic Cyber-Mystic Design System
+   Shadow Academy Life OS V2.0
+   ========================================================================== */
+
 :root {
   --bg-space: #030712;
   --bg-deep: #090d16;
-  --bg-card: rgba(15, 23, 42, 0.65);
-  --bg-card-hover: rgba(30, 41, 59, 0.75);
+  --bg-card: rgba(15, 23, 42, 0.72);
+  --bg-card-hover: rgba(30, 41, 59, 0.85);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-bright: rgba(147, 197, 253, 0.3);
+  --border-emerald: rgba(16, 185, 129, 0.35);
+
+  --accent-cyan: #00f0ff;
+  --accent-purple: #a855f7;
+  --accent-purple-dark: #7c3aed;
+  --accent-emerald: #10b981;
+  --accent-emerald-light: #34d399;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+  --accent-blue: #38bdf8;
+
   --glow-cyan: 0 0 25px rgba(0, 240, 255, 0.35);
   --glow-purple: 0 0 30px rgba(168, 85, 247, 0.4);
   --glow-gold: 0 0 25px rgba(245, 158, 11, 0.35);
@@ -13,6 +28,10 @@
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Universal cursor coordinates for interactive spotlight */
+  --mouse-x: 50vw;
+  --mouse-y: 50vh;
 }
 
 body {
@@ -24,11 +43,123 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Glassmorphism primitives */
+/* ==========================================================================
+   LIVING AMBIENT BACKGROUND & FLUID AURORA MOTIONS
+   ========================================================================== */
+.ambient-aurora {
+  position: absolute;
+  pointer-events: none;
+  filter: blur(85px);
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  transition: background 1.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.4s ease;
+  will-change: transform, opacity;
+}
+
+.ambient-aurora-1 {
+  top: -15%;
+  left: 20%;
+  width: 65vw;
+  height: 55vh;
+  animation: auroraDrift1 26s infinite ease-in-out alternate;
+}
+
+.ambient-aurora-2 {
+  bottom: -5%;
+  right: -10%;
+  width: 60vw;
+  height: 55vh;
+  animation: auroraDrift2 32s infinite ease-in-out alternate;
+}
+
+.ambient-aurora-3 {
+  top: 35%;
+  left: -15%;
+  width: 50vw;
+  height: 50vh;
+  animation: auroraDrift3 28s infinite ease-in-out alternate;
+}
+
+@keyframes auroraDrift1 {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(60px, 40px) scale(1.15) rotate(15deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-40px, 25px) scale(0.92) rotate(-10deg);
+    opacity: 0.75;
+  }
+}
+
+@keyframes auroraDrift2 {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate(-70px, -50px) scale(1.18) rotate(-20deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(30px, -30px) scale(0.95) rotate(10deg);
+    opacity: 0.7;
+  }
+}
+
+@keyframes auroraDrift3 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(50px, -40px) scale(1.22);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-30px, 50px) scale(0.9);
+    opacity: 0.65;
+  }
+}
+
+/* Subtle micro-holographic matrix scanline overlay */
+.ambient-hologram-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+  opacity: 0.45;
+  z-index: 2;
+}
+
+/* Global Interactive Cursor Spotlight Overlay */
+.cursor-spotlight-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    650px circle at var(--mouse-x, 50vw) var(--mouse-y, 50vh),
+    rgba(255, 255, 255, 0.035),
+    transparent 65%
+  );
+  transition: opacity 0.3s ease;
+}
+
+/* ==========================================================================
+   GLASSMORPHISM & INTERACTIVE CARDS
+   ========================================================================== */
 .glass-panel {
   background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--border-subtle);
   border-radius: 20px;
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -36,14 +167,18 @@ body {
 }
 
 .glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 35px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .glass-panel-glow {
   box-shadow: 0 0 35px rgba(168, 85, 247, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
-/* Neon buttons */
+/* ==========================================================================
+   INTERACTIVE BUTTONS WITH HOVER GLOWS
+   ========================================================================== */
 .btn-cosmic {
   background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
   color: white;
@@ -56,14 +191,14 @@ body {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 15px rgba(124, 58, 237, 0.35);
 }
 
 .btn-cosmic:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(124, 58, 237, 0.55);
-  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 25px rgba(124, 58, 237, 0.65), 0 6px 20px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
 .btn-cosmic:active {
@@ -82,13 +217,15 @@ body {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.22s ease;
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.12);
 }
 
 .btn-emerald {
@@ -102,62 +239,19 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: all 0.2s ease;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
 }
 
 .btn-emerald:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 30px rgba(16, 185, 129, 0.65), 0 8px 25px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
-/* Cosmic badges */
-.badge-sphere {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid transparent;
-}
-
-/* Animations */
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 35px rgba(168, 85, 247, 0.8);
-  }
-}
-
-@keyframes floatOrb {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(4deg);
-  }
-}
-
-@keyframes soundwave {
-  0%, 100% { height: 8px; }
-  50% { height: 28px; }
-}
-
-.animate-float {
-  animation: floatOrb 6s ease-in-out infinite;
-}
-
-.pulse-glow {
-  animation: pulseGlow 3s infinite;
-}
-
-/* Executive Top Brand & Cockpit Header */
+/* ==========================================================================
+   EXECUTIVE TOP COCKPIT BAR & CONTROLS
+   ========================================================================== */
 .cockpit-bar-1 {
   position: sticky;
   top: 8px;
@@ -177,13 +271,7 @@ body {
   box-sizing: border-box;
 }
 
-@media (max-width: 900px) {
-  .cockpit-sidebar {
-    display: none !important;
-  }
-}
-
-
+/* Super Admin Card Hover Glow */
 .cockpit-admin-card {
   display: flex;
   align-items: center;
@@ -193,29 +281,226 @@ body {
   background: rgba(88, 28, 135, 0.25);
   border: 1px solid rgba(168, 85, 247, 0.4);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
 }
 
 .cockpit-admin-card:hover {
-  background: rgba(88, 28, 135, 0.4);
-  border-color: rgba(168, 85, 247, 0.65);
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.3);
+  background: rgba(88, 28, 135, 0.45);
+  border-color: rgba(168, 85, 247, 0.8);
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
-.cockpit-pills-row {
+/* Switch User Button Hover Glow */
+.switch-user-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s ease;
 }
 
-.cockpit-pills-row::-webkit-scrollbar {
-  display: none;
+.switch-user-btn:hover {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: rgba(244, 63, 94, 0.6);
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.4);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+/* Score Badge Hover */
+.score-badge-hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-decoration: none;
+  transition: all 0.22s ease;
+}
+
+.score-badge-hud:hover {
+  border-color: rgba(0, 240, 255, 0.4);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+/* Voice Commander Button Hover Glow */
+.hud-btn-voice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  color: #38bdf8;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-btn-voice:hover {
+  background: rgba(0, 240, 255, 0.22);
+  border-color: #00f0ff;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+/* AI Scanner Button Hover Glow */
+.hud-btn-ai-scanner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(124, 58, 237, 0.4);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-btn-ai-scanner:hover {
+  box-shadow: 0 0 25px rgba(124, 58, 237, 0.7), 0 4px 15px rgba(0, 0, 0, 0.4);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* ==========================================================================
+   TRANSPOSED SIDEBAR NAV ITEMS: INTERACTIVE HOVER GLOWS
+   ========================================================================== */
+.cockpit-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+/* Glowing left indicator line on hover */
+.cockpit-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+  transition: all 0.2s ease;
+}
+
+.cockpit-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--nav-glow-border, rgba(255, 255, 255, 0.25));
+  color: #ffffff;
+  transform: translateX(4px);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 18px var(--nav-glow-shadow, rgba(0, 240, 255, 0.2));
+}
+
+.cockpit-nav-item:hover::before {
+  background: var(--nav-glow-color, #00f0ff);
+  box-shadow: 0 0 10px var(--nav-glow-color, #00f0ff);
+}
+
+.cockpit-nav-item:hover .sphere-dot-indicator {
+  transform: scale(1.35);
+  box-shadow: 0 0 12px currentColor;
+}
+
+/* Active Nav State */
+.cockpit-nav-item-active {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.cockpit-nav-item-active::before {
+  background: #ffffff !important;
+  box-shadow: 0 0 10px #ffffff !important;
+}
+
+/* ==========================================================================
+   FINANCIAL COMMAND: HOVER GLOWS FOR PILLS & METRIC CARDS
+   ========================================================================== */
+.glow-card-hover {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glow-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.65), 0 0 25px rgba(16, 185, 129, 0.25) !important;
+}
+
+.scope-pill-glow {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scope-pill-glow:hover {
+  transform: translateY(-1px);
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+  color: #ffffff;
+}
+
+.bill-card-glow {
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bill-card-glow:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(30, 41, 59, 0.75);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px rgba(16, 185, 129, 0.18);
+}
+
+.tx-row-glow {
+  transition: all 0.18s ease;
+}
+
+.tx-row-glow:hover {
+  background: rgba(30, 41, 59, 0.7) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4), 0 0 14px rgba(16, 185, 129, 0.15);
+  transform: translateX(2px);
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 900px) {
+  .cockpit-sidebar {
+    display: none !important;
+  }
 }
 
 @media (max-width: 1280px) {
@@ -229,5 +514,3 @@ body {
     display: none !important;
   }
 }
-
-

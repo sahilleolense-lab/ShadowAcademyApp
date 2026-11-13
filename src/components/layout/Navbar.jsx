@@ -79,6 +79,7 @@ export default function Navbar() {
 
         {/* Switch User / Profile Button */}
         <button
+          className="switch-user-btn"
           style={styles.switchUserBtn}
           onClick={() => {
             sound.playClick();
@@ -93,6 +94,7 @@ export default function Navbar() {
         {/* Daily Life Score Badge */}
         <Link
           to="/"
+          className="score-badge-hud"
           style={styles.scoreBadge}
           title={`Daily Score: ${dailyScoreData.score}% (${dailyScoreData.rank})`}
           onClick={() => sound.playClick()}
@@ -113,6 +115,7 @@ export default function Navbar() {
 
         {/* Voice Commander */}
         <button
+          className="hud-btn-voice"
           style={styles.hudButton}
           onClick={() => {
             sound.playVoicePing();
@@ -126,6 +129,7 @@ export default function Navbar() {
 
         {/* AI Scanner */}
         <button
+          className="hud-btn-ai-scanner"
           style={styles.hudButtonPrimary}
           onClick={() => {
             sound.playLaserScan();

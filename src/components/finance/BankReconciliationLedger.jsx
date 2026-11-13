@@ -276,7 +276,7 @@ export default function BankReconciliationLedger() {
           const hasLineItems = tx.lineItems && tx.lineItems.length > 0;
 
           return (
-            <div key={tx.id} style={styles.txRow}>
+            <div key={tx.id} className="tx-row-glow" style={styles.txRow}>
               <div style={styles.txMain}>
                 <div style={styles.txLeft}>
                   <div style={isIncome ? styles.iconIncome : styles.iconExpense}>

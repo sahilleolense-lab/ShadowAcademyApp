@@ -83,6 +83,7 @@ export default function BillsTracker() {
           return (
             <div
               key={bill.id}
+              className="bill-card-glow"
               style={{
                 ...styles.billCard,
                 ...(isPaid ? styles.billCardPaid : {}),

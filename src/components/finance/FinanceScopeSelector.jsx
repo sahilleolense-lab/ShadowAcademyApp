@@ -70,6 +70,7 @@ export default function FinanceScopeSelector() {
           return (
             <button
               key={s.id}
+              className="scope-pill-glow"
               style={{
                 ...styles.pillBtn,
                 ...(isActive ? styles.pillBtnActive : {}),

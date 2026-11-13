@@ -84,7 +84,7 @@ export default function JointTreasuryHero({ onOpenAddTx }) {
       {/* Primary Metrics Grid */}
       <div style={styles.metricsGrid}>
         {/* Net Worth */}
-        <div style={styles.metricCard}>
+        <div className="glow-card-hover" style={styles.metricCard}>
           <div style={styles.metricHeader}>
             <span style={styles.metricLabel}>Net Liquid Worth</span>
             <div style={styles.badgeGreen}>
@@ -101,7 +101,7 @@ export default function JointTreasuryHero({ onOpenAddTx }) {
         </div>
 
         {/* Monthly Inflow */}
-        <div style={styles.metricCard}>
+        <div className="glow-card-hover" style={styles.metricCard}>
           <div style={styles.metricHeader}>
             <span style={styles.metricLabel}>Monthly Inflow (Income)</span>
             <div style={styles.badgeBlue}>
@@ -115,7 +115,7 @@ export default function JointTreasuryHero({ onOpenAddTx }) {
         </div>
 
         {/* Monthly Outflow */}
-        <div style={styles.metricCard}>
+        <div className="glow-card-hover" style={styles.metricCard}>
           <div style={styles.metricHeader}>
             <span style={styles.metricLabel}>Monthly Outflow (Spend)</span>
             <div style={styles.badgeRed}>
@@ -129,7 +129,7 @@ export default function JointTreasuryHero({ onOpenAddTx }) {
         </div>
 
         {/* Net Savings & Runway */}
-        <div style={{ ...styles.metricCard, ...styles.runwayCard }}>
+        <div className="glow-card-hover" style={{ ...styles.metricCard, ...styles.runwayCard }}>
           <div style={styles.metricHeader}>
             <span style={styles.metricLabel}>Emergency Living Runway</span>
             <div style={styles.badgeGold}>

@@ -13,7 +13,6 @@ import {
   BookOpen,
   Moon,
   Sparkles,
-  ShieldAlert,
 } from "lucide-react";
 
 // Icon mapping for each module
@@ -40,7 +39,7 @@ export default function Sidebar() {
 
   return (
     <aside className="cockpit-sidebar" style={styles.sidebar}>
-      {/* Sidebar Top Header (Matching MANAGER MODULES [10 TABS] in snippet) */}
+      {/* Sidebar Top Header */}
       <div style={styles.header}>
         <div style={styles.headerLeft}>
           <Layers size={15} color="#94a3b8" />
@@ -49,7 +48,7 @@ export default function Sidebar() {
         <span style={styles.tabsBadge}>9 MODULES</span>
       </div>
 
-      {/* Modules List: Top to Bottom Transposed Navigation */}
+      {/* Modules List: Top to Bottom Transposed Navigation with Interactive Hover Glows */}
       <nav style={styles.navList}>
         {/* 1. Dashboard / Master Cockpit */}
         {(() => {
@@ -57,8 +56,11 @@ export default function Sidebar() {
           return (
             <Link
               to="/"
+              className={`cockpit-nav-item ${isActive ? "cockpit-nav-item-active" : ""}`}
               style={{
-                ...styles.navItem,
+                "--nav-glow-color": "#00f0ff",
+                "--nav-glow-border": "rgba(0, 240, 255, 0.4)",
+                "--nav-glow-shadow": "rgba(0, 240, 255, 0.3)",
                 ...(isActive ? styles.navItemActiveCockpit : {}),
               }}
               onClick={() => sound.playClick()}
@@ -95,8 +97,11 @@ export default function Sidebar() {
             <Link
               key={sphere.id}
               to={sphere.path}
+              className={`cockpit-nav-item ${isActive ? "cockpit-nav-item-active" : ""}`}
               style={{
-                ...styles.navItem,
+                "--nav-glow-color": sphere.color,
+                "--nav-glow-border": sphere.color,
+                "--nav-glow-shadow": sphere.glowColor || "rgba(0, 240, 255, 0.35)",
                 ...(isActive
                   ? {
                       background: `linear-gradient(135deg, ${sphere.color} 0%, rgba(15, 23, 42, 0.95) 100%)`,
@@ -111,10 +116,12 @@ export default function Sidebar() {
             >
               <div style={styles.itemLeft}>
                 <span
+                  className="sphere-dot-indicator"
                   style={{
                     ...styles.sphereDot,
                     backgroundColor: sphere.color,
-                    boxShadow: isActive ? `0 0 8px ${sphere.color}` : "none",
+                    boxShadow: isActive ? `0 0 10px ${sphere.color}` : "none",
+                    transition: "all 0.22s ease",
                   }}
                 />
                 <IconComp
@@ -147,8 +154,11 @@ export default function Sidebar() {
           return (
             <Link
               to="/groceries"
+              className={`cockpit-nav-item ${isActive ? "cockpit-nav-item-active" : ""}`}
               style={{
-                ...styles.navItem,
+                "--nav-glow-color": "#10b981",
+                "--nav-glow-border": "#10b981",
+                "--nav-glow-shadow": "rgba(16, 185, 129, 0.4)",
                 ...(isActive
                   ? {
                       background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
@@ -177,6 +187,7 @@ export default function Sidebar() {
                     background: "#00f0ff",
                     color: "#030712",
                     fontWeight: "800",
+                    boxShadow: "0 0 10px rgba(0, 240, 255, 0.5)",
                   }}
                 >
                   {pendingGroceryCount} Req
@@ -196,7 +207,7 @@ export default function Sidebar() {
         })()}
       </nav>
 
-      {/* Bottom Authority Card (Matching Eleanor Bennett Card in snippet) */}
+      {/* Bottom Authority Card */}
       <div style={styles.authorityCard}>
         <div style={styles.authorityTopRow}>
           <span style={styles.authorityName}>{currentUser.name}</span>
@@ -266,20 +277,6 @@ const styles = {
     flexDirection: "column",
     gap: "5px",
   },
-  navItem: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "9px 12px",
-    borderRadius: "10px",
-    fontSize: "0.78rem",
-    fontWeight: 600,
-    color: "#cbd5e1",
-    textDecoration: "none",
-    border: "1px solid rgba(255, 255, 255, 0.04)",
-    background: "rgba(255, 255, 255, 0.02)",
-    transition: "all 0.15s ease",
-  },
   navItemActiveCockpit: {
     background: "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)",
     borderColor: "rgba(255, 255, 255, 0.25)",
@@ -300,16 +297,16 @@ const styles = {
     textOverflow: "ellipsis",
   },
   sphereDot: {
-    width: "6px",
-    height: "6px",
+    width: "7px",
+    height: "7px",
     borderRadius: "50%",
     flexShrink: 0,
   },
   statusBadge: {
-    fontSize: "0.62rem",
+    fontSize: "0.66rem",
     fontWeight: 700,
-    padding: "1px 6px",
-    borderRadius: "5px",
+    padding: "2px 6px",
+    borderRadius: "6px",
     background: "rgba(255, 255, 255, 0.08)",
     color: "#94a3b8",
     flexShrink: 0,
@@ -317,41 +314,39 @@ const styles = {
   statusBadgeActive: {
     background: "rgba(255, 255, 255, 0.22)",
     color: "#ffffff",
+    fontWeight: 800,
   },
   authorityCard: {
     marginTop: "8px",
-    background: "rgba(245, 158, 11, 0.08)",
-    border: "1px solid rgba(245, 158, 11, 0.3)",
-    borderRadius: "10px",
     padding: "10px 12px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "3px",
+    borderRadius: "12px",
+    background: "rgba(245, 158, 11, 0.08)",
+    border: "1px solid rgba(245, 158, 11, 0.25)",
+    transition: "all 0.22s ease",
   },
   authorityTopRow: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
+    marginBottom: "4px",
   },
   authorityName: {
     fontSize: "0.76rem",
-    fontWeight: 700,
-    color: "#ffffff",
+    fontWeight: 800,
+    color: "#fbbf24",
   },
   authorityPin: {
-    fontSize: "0.58rem",
-    fontWeight: 800,
-    color: "#f59e0b",
-    letterSpacing: "0.04em",
-    padding: "1px 5px",
-    borderRadius: "4px",
+    fontSize: "0.62rem",
+    fontWeight: 700,
+    color: "#d97706",
     background: "rgba(245, 158, 11, 0.15)",
+    padding: "1px 6px",
+    borderRadius: "4px",
   },
   authorityDesc: {
     margin: 0,
-    fontSize: "0.62rem",
-    color: "#d97706",
-    fontWeight: 500,
+    fontSize: "0.64rem",
+    color: "#94a3b8",
     lineHeight: 1.25,
   },
 };
