@@ -847,6 +847,43 @@ export const GLORIA_CHASE_SEP2026_DATA = {
   ],
 };
 
+export const GLORIA_CHASE_OCT2026_DATA = {
+  accountHolder: "Gloria Vazquez",
+  institution: "JPMorgan Chase Bank, N.A.",
+  accountName: "Chase Total Checking (•••-1257)",
+  accountNumber: "•••-1257",
+  statementPeriod: "September 19, 2026 – October 20, 2026",
+  statementFileName: "20261020-statements-1257-.pdf",
+  startingBalance: 6174.90,
+  endingBalance: 1830.47,
+  totalCredits: 6020.00,
+  totalDebits: 10364.43,
+  rawEntries: [
+    { rawDate: "09/25", merchant: "09/25 Online Transfer To Chk ...3920 Transaction#: 30948781134", amount: -600.00, notes: "Transfer to Chk 3920" },
+    { rawDate: "09/25", merchant: "Capital One Mobile Pmt CA0Bd8650Bafbf0 Web ID: 9279744380", amount: -857.54, notes: "Capital One Card Payment" },
+    { rawDate: "09/30", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, notes: "JPMorgan Chase Payroll Deposit" },
+    { rawDate: "09/30", merchant: "State Farm Ro 27 Cpc-Client PPD ID: 9000313004", amount: -65.47, notes: "State Farm Insurance Auto-Draft" },
+    { rawDate: "09/30", merchant: "ATM Withdrawal 09/30 310 N Randall Rd Lake IN The H IL Card 5351", amount: -800.00, notes: "ATM Cash Withdrawal" },
+    { rawDate: "10/01", merchant: "Card Purchase With Pin 10/01 Netflix Com Los Gatos CA Card 6479", amount: -19.99, notes: "Netflix Monthly Streaming" },
+    { rawDate: "10/05", merchant: "ATM Withdrawal 10/03 12130 Princeton DR Huntley IL Card 5351", amount: -800.00, notes: "ATM Cash Withdrawal" },
+    { rawDate: "10/05", merchant: "Capital One Mobile Pmt CA0F569470F0E59 Web ID: 9279744380", amount: -1000.00, notes: "Capital One Card Payment" },
+    { rawDate: "10/07", merchant: "Online Transfer From Chk ...4171 Transaction#: 31127780908", amount: 2400.00, notes: "Transfer from Chk 4171" },
+    { rawDate: "10/07", merchant: "Online Transfer From Chk ...4171 Transaction#: 31127788668", amount: 20.00, notes: "Transfer from Chk 4171" },
+    { rawDate: "10/07", merchant: "10/07 Online Transfer To Chk ...3920 Transaction#: 31119342814", amount: -500.00, notes: "Transfer to Chk 3920" },
+    { rawDate: "10/07", merchant: "10/07 Online Transfer To Chk ...3920 Transaction#: 31127770452", amount: -250.00, notes: "Transfer to Chk 3920" },
+    { rawDate: "10/09", merchant: "10/09 Online Transfer To Chk ...4171 Transaction#: 31151843586", amount: -500.00, notes: "Transfer to Chk 4171" },
+    { rawDate: "10/13", merchant: "10/12 Online Transfer To Chk ...3920 Transaction#: 31190249108", amount: -200.00, notes: "Transfer to Chk 3920" },
+    { rawDate: "10/14", merchant: "Online Transfer From Chk ...4171 Transaction#: 31206223877", amount: 2000.00, notes: "Transfer from Chk 4171" },
+    { rawDate: "10/14", merchant: "Onemain ACH Pay Omf Pmt 519000253 Web ID: 3352530440", amount: -428.57, notes: "Recurring Loan ACH" },
+    { rawDate: "10/14", merchant: "10/14 Online Transfer To Chk ...5345 Transaction#: 31206404861", amount: -3000.00, notes: "Transfer to Chk 5345" },
+    { rawDate: "10/15", merchant: "JPMorgan Chase B Payroll Dd PPD ID: 1134994650", amount: 800.00, notes: "JPMorgan Chase Payroll Deposit" },
+    { rawDate: "10/16", merchant: "10/16 Online Transfer To Chk ...4171 Transaction#: 31248194214", amount: -250.00, notes: "Transfer to Chk 4171" },
+    { rawDate: "10/16", merchant: "Capital One Mobile Pmt CA00C23Be564E81 Web ID: 9279744380", amount: -642.86, notes: "Capital One Card Payment" },
+    { rawDate: "10/19", merchant: "10/19 Online Transfer To Chk ...3920 Transaction#: 31281088665", amount: -200.00, notes: "Transfer to Chk 3920" },
+    { rawDate: "10/20", merchant: "10/20 Online Transfer To Chk ...3920 Transaction#: 31285363934", amount: -250.00, notes: "Transfer to Chk 3920" },
+  ],
+};
+
 export function processGloriaBankStatement(statementDataset, existingBills = []) {
   const statementFileName = statementDataset.statementFileName || "Bank_Statement.pdf";
   const rawEntries = statementDataset.rawEntries || [];
@@ -1366,6 +1403,43 @@ export async function parseStatementFileAsync(file, existingBills = [], activeUs
         ...processed,
         fileSize: fileSizeKB,
         sourceType: "Chase Total Checking (Sep 2026 Cycle)",
+        detectedOwner: detectStatementOwner("", fileName, "gloria"),
+        userId: "gloria",
+      };
+    }
+
+    if (
+      fileName.includes("20261020") ||
+      (fileName.includes("statements-1257") && (fileName.includes("10") || fileName.toLowerCase().includes("oct")))
+    ) {
+      const processed = processGloriaBankStatement(
+        {
+          ...GLORIA_CHASE_OCT2026_DATA,
+          statementFileName: fileName,
+        },
+        existingBills
+      );
+      return {
+        ...processed,
+        fileSize: fileSizeKB,
+        sourceType: "Chase Total Checking (Oct 2026 Cycle)",
+        detectedOwner: detectStatementOwner("", fileName, "gloria"),
+        userId: "gloria",
+      };
+    }
+
+    if (fileName.includes("statements-1257")) {
+      const processed = processGloriaBankStatement(
+        {
+          ...GLORIA_CHASE_SEP2026_DATA,
+          statementFileName: fileName,
+        },
+        existingBills
+      );
+      return {
+        ...processed,
+        fileSize: fileSizeKB,
+        sourceType: "Chase Total Checking (•••-1257)",
         detectedOwner: detectStatementOwner("", fileName, "gloria"),
         userId: "gloria",
       };

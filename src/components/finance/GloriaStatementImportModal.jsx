@@ -10,6 +10,7 @@ import {
   SAHIL_CHASE_STATEMENT_DATA,
   GLORIA_CHASE_AUG2026_DATA,
   GLORIA_CHASE_SEP2026_DATA,
+  GLORIA_CHASE_OCT2026_DATA,
   GLORIA_CAPITAL_ONE_STATEMENT_DATA,
   GLORIA_ALLY_STATEMENT_DATA,
   STATEMENT_CATEGORIES,
@@ -66,6 +67,9 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
     }
     if (selectedPreset === "gloria_chase_sep") {
       return processGloriaBankStatement(GLORIA_CHASE_SEP2026_DATA, finances.bills);
+    }
+    if (selectedPreset === "gloria_chase_oct") {
+      return processGloriaBankStatement(GLORIA_CHASE_OCT2026_DATA, finances.bills);
     }
     if (selectedPreset === "sahil_chase") {
       return processGloriaBankStatement(SAHIL_CHASE_STATEMENT_DATA, finances.bills);
@@ -421,6 +425,19 @@ export default function GloriaStatementImportModal({ isOpen, onClose }) {
                 }}
               >
                 <span>🌸 Gloria (Chase Sep • 18 txs)</span>
+              </button>
+
+              <button
+                style={{
+                  ...styles.presetTab,
+                  ...(selectedPreset === "gloria_chase_oct" ? styles.presetTabActive : {}),
+                }}
+                onClick={() => {
+                  sound.playClick();
+                  setSelectedPreset("gloria_chase_oct");
+                }}
+              >
+                <span>🌸 Gloria (Chase Oct • 22 txs)</span>
               </button>
 
               <button

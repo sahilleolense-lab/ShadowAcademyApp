@@ -90,11 +90,12 @@ export default function DailyFlowList({ onOpenAddModal }) {
 const styles = {
   container: {
     borderRadius: "24px",
-    background: "rgba(15, 23, 42, 0.65)",
-    backdropFilter: "blur(20px)",
-    border: "1px solid rgba(255, 255, 255, 0.1)",
+    background: "rgba(12, 18, 36, 0.68)",
+    backdropFilter: "blur(28px) saturate(180%)",
+    WebkitBackdropFilter: "blur(28px) saturate(180%)",
+    border: "1px solid rgba(255, 255, 255, 0.12)",
     padding: "24px",
-    boxShadow: "0 15px 35px -10px rgba(0, 0, 0, 0.6)",
+    boxShadow: "0 18px 45px -10px rgba(0, 0, 0, 0.75), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18)",
   },
   header: {
     display: "flex",
