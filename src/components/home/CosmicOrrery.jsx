@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import { SPHERES } from "../../data/sphereConfig";
@@ -7,179 +7,107 @@ import bodyOutline from "../../assets/bodyOutline.jpg";
 import {
   Sparkles,
   Compass,
-  Play,
-  Pause,
-  RotateCcw,
-  Zap,
   ChevronRight,
   Eye,
-  Layers,
   Activity,
-  Maximize2,
+  ShieldCheck,
+  Check,
+  Zap,
 } from "lucide-react";
 
-// Planetary physical properties (Orrery Orbit specs)
-const PLANET_SPECS = [
+// 7 Sacred Energy Centers along the Kundalini Meridian (Perfect anatomical alignment with bodyOutline.jpg)
+const CHAKRA_NODES = [
   {
-    key: "physical",
-    radius: 65,
-    speed: 0.024,
-    size: 20,
-    hasRings: false,
-    label: "Root",
-  },
-  {
-    key: "environmental",
-    radius: 98,
-    speed: 0.019,
-    size: 22,
-    hasRings: false,
-    label: "Sacral",
-  },
-  {
-    key: "family",
-    radius: 132,
-    speed: 0.015,
-    size: 24,
-    hasRings: false,
-    hasMoon: true,
-    label: "Solar Plexus",
-  },
-  {
-    key: "finance",
-    radius: 168,
-    speed: 0.012,
-    size: 28,
-    hasRings: true, // Emerald Saturn rings
-    ringColor: "rgba(16, 185, 129, 0.75)",
-    label: "Heart",
-  },
-  {
-    key: "academic",
-    radius: 204,
-    speed: 0.009,
-    size: 26,
-    hasRings: false,
-    label: "Throat",
+    key: "spiritual",
+    top: "21%",
+    left: "50%",
+    chakra: "Crown (Sahasrara)",
+    labelSide: "right",
+    tag: "Ascension & Will",
+    frequency: "963 Hz",
   },
   {
     key: "shadow",
-    radius: 240,
-    speed: 0.007,
-    size: 25,
-    hasRings: true, // Violet dust rings
-    ringColor: "rgba(168, 85, 247, 0.75)",
-    label: "Third Eye",
+    top: "29%",
+    left: "50%",
+    chakra: "Third Eye (Ajna)",
+    labelSide: "left",
+    tag: "Intuition & Shadow",
+    frequency: "852 Hz",
   },
   {
-    key: "spiritual",
-    radius: 275,
-    speed: 0.005,
-    size: 30,
-    hasRings: false,
-    hasCorona: true, // Starlight rays
-    label: "Crown",
+    key: "academic",
+    top: "37%",
+    left: "50%",
+    chakra: "Throat (Vishuddha)",
+    labelSide: "right",
+    tag: "Intellect & Truth",
+    frequency: "741 Hz",
+  },
+  {
+    key: "finance",
+    top: "47%",
+    left: "50%",
+    chakra: "Heart (Anahata)",
+    labelSide: "left",
+    tag: "Abundance & Harmony",
+    frequency: "639 Hz",
+  },
+  {
+    key: "family",
+    top: "57%",
+    left: "50%",
+    chakra: "Solar Plexus (Manipura)",
+    labelSide: "right",
+    tag: "Kinship & Vital Fire",
+    frequency: "528 Hz",
+  },
+  {
+    key: "environmental",
+    top: "67%",
+    left: "50%",
+    chakra: "Sacral (Svadhisthana)",
+    labelSide: "left",
+    tag: "Sanctuary & Flow",
+    frequency: "417 Hz",
+  },
+  {
+    key: "physical",
+    top: "77%",
+    left: "50%",
+    chakra: "Root (Muladhara)",
+    labelSide: "right",
+    tag: "Grounding & Power",
+    frequency: "396 Hz",
   },
 ];
 
 export default function CosmicOrrery() {
   const { dailyScoreData } = useApp();
   const [activeSphereKey, setActiveSphereKey] = useState("finance");
-  const [viewMode, setViewMode] = useState("orbit"); // Defaults to living 3D 'orbit'
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [speedMultiplier, setSpeedMultiplier] = useState(1);
-  const [is3DMode, setIs3DMode] = useState(true);
+  const [hoveredSphereKey, setHoveredSphereKey] = useState(null);
 
-  const activeSphere = SPHERES[activeSphereKey] || SPHERES.finance;
-  const sphereStatus = dailyScoreData.spheresStatus[activeSphereKey];
+  const currentKey = hoveredSphereKey || activeSphereKey;
+  const activeSphere = SPHERES[currentKey] || SPHERES.finance;
+  const sphereStatus = dailyScoreData?.spheresStatus?.[currentKey];
 
-  // Dynamic planet positions - precalculated on mount so planets never clump at center
-  const [planetPositions, setPlanetPositions] = useState(() => {
-    const tiltAngle = 56 * (Math.PI / 180);
-    const cosTilt = Math.cos(tiltAngle);
-    const sinTilt = Math.sin(tiltAngle);
-
-    return PLANET_SPECS.map((spec, i) => {
-      const theta = (i * (360 / 7) * Math.PI) / 180;
-      const x = Math.cos(theta) * spec.radius;
-      const flatY = Math.sin(theta) * spec.radius;
-      const y = flatY * sinTilt;
-      const z = flatY * cosTilt;
-      const depthScale = 0.82 + ((z + spec.radius) / (spec.radius * 2)) * 0.38;
-
-      return {
-        key: spec.key,
-        angle: theta,
-        x,
-        y,
-        z,
-        scale: depthScale,
-      };
-    });
-  });
-
-  const anglesRef = useRef(
-    PLANET_SPECS.map((spec, i) => (i * (360 / 7) * Math.PI) / 180)
-  );
-
-  // 60FPS Planetary Orbital Simulation Loop
-  useEffect(() => {
-    if (viewMode !== "orbit") return;
-
-    let animId;
-    let lastTime = performance.now();
-
-    const loop = (currentTime) => {
-      const dt = (currentTime - lastTime) / 1000;
-      lastTime = currentTime;
-
-      if (isPlaying) {
-        const tiltAngle = is3DMode ? 56 * (Math.PI / 180) : 0;
-        const cosTilt = Math.cos(tiltAngle);
-        const sinTilt = Math.sin(tiltAngle);
-
-        const newPositions = PLANET_SPECS.map((spec, i) => {
-          // Increment angle based on Keplerian speed
-          anglesRef.current[i] += spec.speed * speedMultiplier * dt * 45;
-          const theta = anglesRef.current[i];
-
-          // 3D coordinates
-          const x = Math.cos(theta) * spec.radius;
-          const flatY = Math.sin(theta) * spec.radius;
-          const y = flatY * sinTilt;
-          const z = flatY * cosTilt;
-
-          // Depth scaling factor
-          const depthScale = is3DMode ? 0.82 + ((z + spec.radius) / (spec.radius * 2)) * 0.38 : 1;
-
-          return {
-            key: spec.key,
-            x,
-            y,
-            z,
-            scale: depthScale,
-          };
-        });
-
-        // Sort by Z index so planets in back render behind the sun
-        setPlanetPositions(newPositions);
-      }
-
-      animId = requestAnimationFrame(loop);
-    };
-
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, [viewMode, isPlaying, speedMultiplier, is3DMode]);
-
-  const handlePlanetSelect = (key) => {
+  const handleSelectChakra = (key) => {
     setActiveSphereKey(key);
     sound.playClick();
   };
 
+  const handleHoverChakra = (key) => {
+    setHoveredSphereKey(key);
+    sound.playClick();
+  };
+
+  const handleLeaveChakra = () => {
+    setHoveredSphereKey(null);
+  };
+
   return (
     <div style={styles.container}>
-      {/* Top Bar with Mode Toggle & Simulation Controls */}
+      {/* Top Bar / Header */}
       <div style={styles.topControlRow}>
         <div style={styles.headingBlock}>
           <div style={styles.iconCircle}>
@@ -187,255 +115,209 @@ export default function CosmicOrrery() {
           </div>
           <div>
             <div style={styles.titleLine}>
-              <h2 style={styles.title}>Celestial Meridian & Planetary Orrery</h2>
-              <span style={styles.liveTag}>60FPS SIMULATION</span>
+              <h2 style={styles.title}>Celestial Meridian & Energy Nexus</h2>
+              <span style={styles.liveTag}>SHADOW ACADEMY HARMONIC MATRIX</span>
             </div>
             <p style={styles.subtitle}>
-              7 Energy Spheres orbiting in physical resonance with the Cosmic Center
+              7 Energy Spheres aligned along the Sacred Spine of Will, Balance & Regeneration
             </p>
           </div>
         </div>
 
-        {/* Orbit Controls (Speed, 3D Tilt, Play/Pause) */}
-        <div style={styles.actionsRight}>
-          {viewMode === "orbit" && (
-            <div style={styles.orbitControlsBar}>
-              {/* Play/Pause */}
-              <button
-                style={styles.orbitControlBtn}
-                onClick={() => {
-                  sound.playClick();
-                  setIsPlaying(!isPlaying);
-                }}
-                title={isPlaying ? "Pause Orbits" : "Resume Orbits"}
-              >
-                {isPlaying ? <Pause size={13} color="#00f0ff" /> : <Play size={13} color="#10b981" />}
-              </button>
+        {/* Quick Sphere Indicator Pills */}
+        <div style={styles.spheresQuickBar}>
+          {CHAKRA_NODES.map((node) => {
+            const sphere = SPHERES[node.key];
+            const isTargeted = currentKey === node.key;
+            const status = dailyScoreData?.spheresStatus?.[node.key];
+            const isComplete = status && status.completed === status.total && status.total > 0;
 
-              {/* Speed Multiplier */}
+            return (
               <button
-                style={styles.orbitControlBtn}
-                onClick={() => {
-                  sound.playClick();
-                  setSpeedMultiplier((prev) => (prev === 1 ? 2 : prev === 2 ? 4 : 1));
-                }}
-                title="Orbital Warp Speed"
-              >
-                <Zap size={13} color="#f59e0b" />
-                <span style={styles.speedLabel}>{speedMultiplier}x</span>
-              </button>
-
-              {/* 3D / 2D Perspective Toggle */}
-              <button
+                key={`pill-${node.key}`}
                 style={{
-                  ...styles.orbitControlBtn,
-                  ...(is3DMode ? styles.controlBtnActive : {}),
+                  ...styles.quickPill,
+                  borderColor: isTargeted ? sphere.color : "rgba(255, 255, 255, 0.12)",
+                  background: isTargeted ? `${sphere.color}25` : "rgba(15, 23, 42, 0.6)",
+                  boxShadow: isTargeted ? `0 0 12px ${sphere.glowColor}` : "none",
                 }}
-                onClick={() => {
-                  sound.playClick();
-                  setIs3DMode(!is3DMode);
-                }}
-                title="Toggle 3D Holographic Perspective"
+                onClick={() => handleSelectChakra(node.key)}
+                onMouseEnter={() => handleHoverChakra(node.key)}
+                onMouseLeave={handleLeaveChakra}
+                title={`${sphere.name} (${node.chakra})`}
               >
-                <Maximize2 size={13} />
-                <span style={styles.speedLabel}>{is3DMode ? "3D" : "2D"}</span>
+                <div
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    backgroundColor: sphere.color,
+                    boxShadow: `0 0 6px ${sphere.color}`,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    color: isTargeted ? "#ffffff" : "#94a3b8",
+                  }}
+                >
+                  {sphere.shortName}
+                </span>
+                {isComplete && <span style={styles.pillCheck}>✓</span>}
               </button>
-            </div>
-          )}
-
-          {/* Mode Switcher */}
-          <div style={styles.toggleGroup}>
-            <button
-              style={{
-                ...styles.toggleBtn,
-                ...(viewMode === "orbit" ? styles.toggleBtnActive : {}),
-              }}
-              onClick={() => {
-                setViewMode("orbit");
-                sound.playClick();
-              }}
-            >
-              Planetary Orbit (3D)
-            </button>
-            <button
-              style={{
-                ...styles.toggleBtn,
-                ...(viewMode === "meridian" ? styles.toggleBtnActive : {}),
-              }}
-              onClick={() => {
-                setViewMode("meridian");
-                sound.playClick();
-              }}
-            >
-              Chakra Meridian
-            </button>
-          </div>
+            );
+          })}
         </div>
       </div>
 
+      {/* Main 2-Column Cockpit Layout: Central Avatar Stage + Telemetry Info Panel */}
       <div style={styles.orreryLayout}>
-        {/* Visual Stage */}
+        {/* Superior Quality Visual Stage */}
         <div style={styles.visualStage}>
-          {viewMode === "orbit" ? (
-            /* =========================================================
-               3D HOLOGRAPHIC PLANETARY ORRERY (LIVING MOVING PLANETS)
-               ========================================================= */
-            <div style={styles.orbitStageWrapper}>
-              {/* Central Glowing Soul Core / Sun */}
-              <div style={styles.sunCenter}>
-                <div style={styles.sunCoronaPulse} />
-                <div style={styles.sunCore} />
-                <span style={styles.sunLabel}>SOUL</span>
-              </div>
+          {/* Ambient Ethereal Backlight Halo */}
+          <div
+            style={{
+              ...styles.ambientBackdropGlow,
+              background: `radial-gradient(circle at 50% 50%, ${activeSphere.color}25 0%, rgba(124, 58, 237, 0.15) 45%, transparent 75%)`,
+            }}
+          />
 
-              {/* Orbital Rings (Projected Ellipses) */}
-              {PLANET_SPECS.map((spec) => {
-                const heightRadius = is3DMode ? spec.radius * Math.sin(56 * (Math.PI / 180)) : spec.radius;
-                const isTargeted = activeSphereKey === spec.key;
-
-                return (
-                  <div
-                    key={`ring-${spec.key}`}
-                    style={{
-                      ...styles.orbitTrackRing,
-                      width: `${spec.radius * 2}px`,
-                      height: `${heightRadius * 2}px`,
-                      borderColor: isTargeted
-                        ? SPHERES[spec.key].color
-                        : "rgba(255, 255, 255, 0.08)",
-                      boxShadow: isTargeted
-                        ? `0 0 15px ${SPHERES[spec.key].glowColor}`
-                        : "none",
-                    }}
-                  />
-                );
-              })}
-
-              {/* Orbiting Moving Planets */}
-              {planetPositions.map((pos) => {
-                const spec = PLANET_SPECS.find((s) => s.key === pos.key);
-                const sphere = SPHERES[pos.key];
-                const isSelected = activeSphereKey === pos.key;
-                const zIndex = Math.round((pos.z + 300) / 10);
-
-                return (
-                  <div
-                    key={pos.key}
-                    style={{
-                      ...styles.planetAnchor,
-                      transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))`,
-                      zIndex,
-                    }}
-                  >
-                    {/* Planet Sphere Link */}
-                    <Link
-                      to={sphere.path}
-                      style={{
-                        ...styles.planetSphere,
-                        width: `${spec.size * pos.scale}px`,
-                        height: `${spec.size * pos.scale}px`,
-                        background: sphere.gradient,
-                        border: isSelected
-                          ? `2px solid #ffffff`
-                          : `1px solid rgba(255, 255, 255, 0.4)`,
-                        boxShadow: isSelected
-                          ? `0 0 35px ${sphere.color}, 0 0 15px #ffffff, inset -3px -3px 8px rgba(0,0,0,0.6)`
-                          : `0 0 16px ${sphere.glowColor}, inset -2px -2px 6px rgba(0,0,0,0.5)`,
-                        transform: `scale(${isSelected ? 1.25 : 1})`,
-                      }}
-                      onMouseEnter={() => handlePlanetSelect(pos.key)}
-                      onClick={() => sound.playClick()}
-                      title={`${sphere.name} • ${sphere.chakra} (Click to open)`}
-                    >
-                      {/* Saturn-like planetary rings */}
-                      {spec.hasRings && (
-                        <div
-                          style={{
-                            ...styles.saturnRing,
-                            borderColor: spec.ringColor,
-                            width: `${spec.size * pos.scale * 2.2}px`,
-                            height: `${spec.size * pos.scale * 0.75}px`,
-                          }}
-                        />
-                      )}
-
-                      {/* Orbiting mini moon */}
-                      {spec.hasMoon && (
-                        <div
-                          style={{
-                            ...styles.orbitingMoon,
-                            animation: "moonOrbit 3s infinite linear",
-                          }}
-                        />
-                      )}
-                    </Link>
-
-                    {/* Planet Name Tooltip */}
-                    <div
-                      style={{
-                        ...styles.planetTooltip,
-                        opacity: isSelected ? 1 : 0.75,
-                        borderColor: isSelected ? sphere.color : "rgba(255,255,255,0.15)",
-                      }}
-                    >
-                      <span style={{ color: sphere.color, fontWeight: 800 }}>
-                        {sphere.shortName}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+          {/* Central Meditating Figure Avatar Wrapper */}
+          <div style={styles.avatarStageInner}>
+            {/* The Authentic Shadow Academy Image in Superior Quality */}
+            <div style={styles.imageFrame}>
+              <img
+                src={bodyOutline}
+                alt="Shadow Academy Cosmic Meridian Avatar"
+                style={styles.heroAvatarImage}
+              />
+              <div style={styles.imageVignetteOverlay} />
             </div>
-          ) : (
-            /* =========================================================
-               CHAKRA MERIDIAN (SACRED ENERGY SPINE)
-               ========================================================= */
-            <div style={styles.meridianWrapper}>
-              <img src={bodyOutline} alt="Meridian Outline" style={styles.bodyImage} />
-              <div style={styles.spinalAxisLine} />
 
-              {[
-                { key: "spiritual", top: "7%", left: "50%", label: "Crown" },
-                { key: "shadow", top: "18%", left: "50%", label: "Third Eye" },
-                { key: "academic", top: "29%", left: "50%", label: "Throat" },
-                { key: "finance", top: "42%", left: "50%", label: "Heart" },
-                { key: "family", top: "54%", left: "50%", label: "Solar Plexus" },
-                { key: "environmental", top: "68%", left: "50%", label: "Sacral" },
-                { key: "physical", top: "82%", left: "50%", label: "Root" },
-              ].map((node) => {
-                const sphere = SPHERES[node.key];
-                const isSelected = activeSphereKey === node.key;
-                const status = dailyScoreData.spheresStatus[node.key];
+            {/* Glowing Sushumna Spinal Conduit Line */}
+            <div style={styles.spinalAxisLine}>
+              <div
+                style={{
+                  ...styles.spinalPulseHead,
+                  background: activeSphere.color,
+                  boxShadow: `0 0 15px ${activeSphere.color}`,
+                }}
+              />
+            </div>
 
-                return (
+            {/* 7 Sacred Chakra Energy Nodes with Non-Overlapping Guide Lines */}
+            {CHAKRA_NODES.map((node) => {
+              const sphere = SPHERES[node.key];
+              const isSelected = currentKey === node.key;
+              const status = dailyScoreData?.spheresStatus?.[node.key];
+              const isComplete = status && status.completed === status.total && status.total > 0;
+              const isLeft = node.labelSide === "left";
+
+              return (
+                <React.Fragment key={node.key}>
+                  {/* Central Chakra Energy Core on the Spine */}
                   <Link
-                    key={node.key}
                     to={sphere.path}
                     style={{
                       ...styles.meridianNode,
                       top: node.top,
                       left: node.left,
-                      background: sphere.gradient,
+                      transform: `translate(-50%, -50%) scale(${isSelected ? 1.3 : 1})`,
                       boxShadow: isSelected
-                        ? `0 0 30px ${sphere.color}, inset -4px -4px 10px rgba(0,0,0,0.6)`
-                        : `0 0 15px ${sphere.glowColor}, inset -3px -3px 8px rgba(0,0,0,0.5)`,
-                      transform: `translate(-50%, -50%) scale(${isSelected ? 1.25 : 1})`,
+                        ? `0 0 35px ${sphere.color}, 0 0 15px #ffffff, inset -2px -2px 6px rgba(0,0,0,0.6)`
+                        : `0 0 16px ${sphere.glowColor}, inset -2px -2px 6px rgba(0,0,0,0.5)`,
+                      border: isSelected ? "2px solid #ffffff" : `1.5px solid rgba(255, 255, 255, 0.5)`,
+                      background: sphere.gradient,
+                      zIndex: isSelected ? 30 : 20,
                     }}
-                    onMouseEnter={() => handlePlanetSelect(node.key)}
-                    onClick={() => sound.playClick()}
+                    onMouseEnter={() => handleHoverChakra(node.key)}
+                    onMouseLeave={handleLeaveChakra}
+                    onClick={() => handleSelectChakra(node.key)}
+                    title={`${sphere.name} • ${node.chakra}`}
                   >
-                    <span style={styles.nodeTooltip}>{sphere.shortName}</span>
-                    {status && status.completed === status.total && status.total > 0 && (
-                      <div style={styles.masteryCheck}>✓</div>
-                    )}
+                    {/* Pulsing Resonance Ring */}
+                    <div
+                      style={{
+                        ...styles.pulseRing,
+                        borderColor: sphere.color,
+                        opacity: isSelected ? 0.9 : 0.4,
+                        animation: isSelected ? "chakraPulseFast 1.4s infinite ease-out" : "chakraPulseSlow 3s infinite ease-out",
+                      }}
+                    />
+
+                    {/* Completion Mastery Check */}
+                    {isComplete && <div style={styles.masteryCheck}>✓</div>}
                   </Link>
-                );
-              })}
-            </div>
-          )}
+
+                  {/* Laser Guide Filament Connecting Node to Floating HUD Badge */}
+                  <div
+                    style={{
+                      ...styles.guideFilament,
+                      top: node.top,
+                      ...(isLeft
+                        ? { right: "calc(50% + 18px)", width: "55px" }
+                        : { left: "calc(50% + 18px)", width: "55px" }),
+                      borderColor: isSelected ? sphere.color : "rgba(255, 255, 255, 0.15)",
+                      boxShadow: isSelected ? `0 0 8px ${sphere.color}` : "none",
+                      opacity: isSelected ? 1 : 0.65,
+                    }}
+                  />
+
+                  {/* Floating Harmonic HUD Badge (Non-Overlapping, Alternating Left/Right) */}
+                  <button
+                    type="button"
+                    style={{
+                      ...styles.hudLabelPill,
+                      top: node.top,
+                      ...(isLeft
+                        ? { right: "calc(50% + 76px)", transform: "translateY(-50%)" }
+                        : { left: "calc(50% + 76px)", transform: "translateY(-50%)" }),
+                      borderColor: isSelected ? sphere.color : "rgba(255, 255, 255, 0.12)",
+                      background: isSelected
+                        ? "rgba(15, 23, 42, 0.92)"
+                        : "rgba(10, 15, 30, 0.78)",
+                      boxShadow: isSelected
+                        ? `0 6px 20px -4px ${sphere.glowColor}, inset 0 1px 1px rgba(255,255,255,0.2)`
+                        : "0 4px 14px rgba(0,0,0,0.5)",
+                      zIndex: isSelected ? 25 : 15,
+                    }}
+                    onClick={() => handleSelectChakra(node.key)}
+                    onMouseEnter={() => handleHoverChakra(node.key)}
+                    onMouseLeave={handleLeaveChakra}
+                  >
+                    <div
+                      style={{
+                        width: "8px",
+                        height: "8px",
+                        borderRadius: "50%",
+                        background: sphere.color,
+                        boxShadow: `0 0 6px ${sphere.color}`,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ textAlign: isLeft ? "right" : "left" }}>
+                      <div style={styles.hudBadgeTitleRow}>
+                        <span
+                          style={{
+                            ...styles.hudSphereName,
+                            color: isSelected ? "#ffffff" : sphere.color,
+                          }}
+                        >
+                          {sphere.name}
+                        </span>
+                        {isComplete && <span style={styles.miniCompleteBadge}>100%</span>}
+                      </div>
+                      <span style={styles.hudChakraSub}>{node.tag}</span>
+                    </div>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Right Info Telemetry Panel (Translucent Psychedelic Glass) */}
+        {/* Right Info Telemetry Panel (Translucent Frosted Glass) */}
         <div style={styles.telemetryCard}>
           <div style={styles.telemetryHeader}>
             <div
@@ -444,7 +326,9 @@ export default function CosmicOrrery() {
                 background: activeSphere.gradient,
                 boxShadow: `0 0 25px ${activeSphere.glowColor}`,
               }}
-            />
+            >
+              <Zap size={20} color="#ffffff" />
+            </div>
             <div>
               <span style={styles.chakraSubLabel}>{activeSphere.chakra}</span>
               <h3 style={styles.telemetryTitle}>{activeSphere.name}</h3>
@@ -477,14 +361,30 @@ export default function CosmicOrrery() {
             </div>
           </div>
 
+          {/* Chakra Resonance Frequency Spec */}
+          <div style={styles.specBox}>
+            <div style={styles.specItem}>
+              <span style={styles.specLabel}>HARMONIC FREQ</span>
+              <strong style={{ ...styles.specVal, color: activeSphere.color }}>
+                {CHAKRA_NODES.find((n) => n.key === currentKey)?.frequency || "528 Hz"}
+              </strong>
+            </div>
+            <div style={styles.specItem}>
+              <span style={styles.specLabel}>COGNITIVE FOCUS</span>
+              <strong style={styles.specVal}>
+                {CHAKRA_NODES.find((n) => n.key === currentKey)?.tag || "Equilibrium"}
+              </strong>
+            </div>
+          </div>
+
           {/* Enter Sphere Button */}
           <Link
             to={activeSphere.path}
             style={{
               ...styles.enterBtn,
-              background: `linear-gradient(135deg, ${activeSphere.color} 0%, rgba(15, 23, 42, 0.9) 100%)`,
+              background: `linear-gradient(135deg, ${activeSphere.color} 0%, rgba(15, 23, 42, 0.95) 100%)`,
               borderColor: activeSphere.accentLight,
-              boxShadow: `0 4px 20px ${activeSphere.glowColor || "rgba(0, 240, 255, 0.3)"}`,
+              boxShadow: `0 6px 25px ${activeSphere.glowColor || "rgba(0, 240, 255, 0.35)"}`,
             }}
             onClick={() => sound.playClick()}
           >
@@ -504,121 +404,81 @@ const styles = {
     backdropFilter: "blur(28px) saturate(180%)",
     WebkitBackdropFilter: "blur(28px) saturate(180%)",
     border: "1px solid rgba(255, 255, 255, 0.12)",
-    boxShadow: "0 20px 45px -15px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.18)",
-    padding: "24px",
+    padding: "24px 28px",
     marginBottom: "28px",
+    boxShadow: "0 18px 45px -10px rgba(0, 0, 0, 0.75), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18)",
   },
   topControlRow: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: "20px",
-    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-    paddingBottom: "14px",
     flexWrap: "wrap",
-    gap: "12px",
+    gap: "16px",
   },
   headingBlock: {
     display: "flex",
     alignItems: "center",
-    gap: "12px",
+    gap: "14px",
   },
   iconCircle: {
-    width: "38px",
-    height: "38px",
-    borderRadius: "10px",
-    background: "rgba(0, 240, 255, 0.15)",
-    border: "1px solid rgba(0, 240, 255, 0.4)",
+    width: "40px",
+    height: "40px",
+    borderRadius: "12px",
+    background: "rgba(0, 240, 255, 0.12)",
+    border: "1px solid rgba(0, 240, 255, 0.3)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 0 15px rgba(0, 240, 255, 0.3)",
+    boxShadow: "0 0 15px rgba(0, 240, 255, 0.2)",
   },
   titleLine: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
+    gap: "10px",
   },
   title: {
     margin: 0,
-    fontSize: "1.15rem",
+    fontSize: "1.3rem",
     fontWeight: 800,
     color: "#ffffff",
+    letterSpacing: "-0.01em",
   },
   liveTag: {
-    fontSize: "9px",
-    fontWeight: "800",
+    fontSize: "0.65rem",
+    fontWeight: 900,
     letterSpacing: "0.08em",
-    padding: "2px 6px",
+    padding: "2px 8px",
     borderRadius: "6px",
-    background: "rgba(16, 185, 129, 0.2)",
-    border: "1px solid rgba(16, 185, 129, 0.4)",
-    color: "#34d399",
+    background: "rgba(168, 85, 247, 0.18)",
+    color: "#c084fc",
+    border: "1px solid rgba(168, 85, 247, 0.35)",
   },
   subtitle: {
-    margin: 0,
-    fontSize: "0.78rem",
+    margin: "3px 0 0 0",
+    fontSize: "0.82rem",
     color: "#94a3b8",
   },
-  actionsRight: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    flexWrap: "wrap",
-  },
-  orbitControlsBar: {
+  spheresQuickBar: {
     display: "flex",
     alignItems: "center",
     gap: "6px",
-    background: "rgba(255, 255, 255, 0.06)",
-    padding: "3px 6px",
-    borderRadius: "10px",
-    border: "1px solid rgba(255, 255, 255, 0.08)",
+    flexWrap: "wrap",
   },
-  orbitControlBtn: {
+  quickPill: {
     display: "flex",
     alignItems: "center",
-    gap: "4px",
-    background: "transparent",
-    border: "none",
-    color: "#cbd5e1",
-    padding: "5px 8px",
-    borderRadius: "6px",
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    cursor: "pointer",
-    transition: "all 0.18s ease",
-  },
-  controlBtnActive: {
-    background: "rgba(0, 240, 255, 0.2)",
-    color: "#00f0ff",
-  },
-  speedLabel: {
-    fontSize: "0.7rem",
-    fontFamily: "monospace",
-  },
-  toggleGroup: {
-    display: "flex",
-    background: "rgba(255, 255, 255, 0.06)",
+    gap: "6px",
+    padding: "5px 10px",
     borderRadius: "10px",
-    padding: "3px",
-    border: "1px solid rgba(255, 255, 255, 0.08)",
-  },
-  toggleBtn: {
-    background: "transparent",
-    border: "none",
-    color: "#94a3b8",
-    padding: "6px 12px",
-    borderRadius: "8px",
-    fontSize: "0.78rem",
-    fontWeight: 600,
+    border: "1px solid",
     cursor: "pointer",
     transition: "all 0.2s ease",
   },
-  toggleBtnActive: {
-    background: "rgba(255, 255, 255, 0.14)",
-    color: "#ffffff",
-    boxShadow: "0 0 10px rgba(255, 255, 255, 0.1)",
+  pillCheck: {
+    fontSize: "0.68rem",
+    color: "#34d399",
+    fontWeight: 800,
   },
   orreryLayout: {
     display: "grid",
@@ -632,12 +492,19 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    background: "radial-gradient(circle at center, rgba(16, 185, 129, 0.08) 0%, rgba(124, 58, 237, 0.05) 50%, transparent 80%)",
-    borderRadius: "20px",
-    border: "1px solid rgba(255, 255, 255, 0.08)",
+    borderRadius: "22px",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    background: "radial-gradient(ellipse at 50% 50%, rgba(124, 58, 237, 0.12) 0%, rgba(10, 15, 30, 0.95) 85%)",
     overflow: "hidden",
+    boxShadow: "inset 0 0 50px rgba(0, 0, 0, 0.6)",
   },
-  orbitStageWrapper: {
+  ambientBackdropGlow: {
+    position: "absolute",
+    inset: 0,
+    pointerEvents: "none",
+    transition: "background 0.5s ease",
+  },
+  avatarStageInner: {
     position: "relative",
     width: "100%",
     height: "100%",
@@ -645,167 +512,140 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
   },
-  sunCenter: {
-    position: "absolute",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 15,
-  },
-  sunCoronaPulse: {
-    position: "absolute",
-    width: "70px",
-    height: "70px",
-    borderRadius: "50%",
-    background: "radial-gradient(circle, rgba(245, 158, 11, 0.45) 0%, transparent 70%)",
-    filter: "blur(8px)",
-    animation: "sunBreathe 3s infinite ease-in-out alternate",
-  },
-  sunCore: {
-    width: "44px",
-    height: "44px",
-    borderRadius: "50%",
-    background: "radial-gradient(circle at 35% 35%, #ffffff 0%, #fbbf24 45%, #ea580c 80%, #7c2d12 100%)",
-    boxShadow: "0 0 35px rgba(245, 158, 11, 0.9), 0 0 60px rgba(234, 88, 12, 0.5)",
-  },
-  sunLabel: {
-    fontSize: "9px",
-    fontWeight: "900",
-    letterSpacing: "0.12em",
-    color: "#fef08a",
-    marginTop: "4px",
-    textShadow: "0 0 8px rgba(245, 158, 11, 0.8)",
-  },
-  orbitTrackRing: {
-    position: "absolute",
-    borderRadius: "50%",
-    border: "1px dashed",
-    pointerEvents: "none",
-    transition: "border-color 0.25s ease, box-shadow 0.25s ease",
-  },
-  planetAnchor: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    pointerEvents: "auto",
-    transition: "transform 0.05s linear",
-  },
-  planetSphere: {
+  imageFrame: {
     position: "relative",
-    borderRadius: "50%",
+    height: "92%",
+    maxWidth: "92%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    cursor: "pointer",
-    textDecoration: "none",
-    transition: "box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+    borderRadius: "18px",
+    overflow: "hidden",
   },
-  saturnRing: {
-    position: "absolute",
-    borderRadius: "50%",
-    border: "2px solid",
-    transform: "rotateX(75deg)",
-    pointerEvents: "none",
-    boxShadow: "0 0 10px currentColor",
-  },
-  orbitingMoon: {
-    position: "absolute",
-    width: "5px",
-    height: "5px",
-    borderRadius: "50%",
-    background: "#ffffff",
-    boxShadow: "0 0 6px #ffffff",
-  },
-  planetTooltip: {
-    marginTop: "6px",
-    background: "rgba(10, 14, 26, 0.88)",
-    border: "1px solid",
-    padding: "2px 7px",
-    borderRadius: "6px",
-    fontSize: "0.68rem",
-    whiteSpace: "nowrap",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.6)",
-    pointerEvents: "none",
-    transition: "all 0.2s ease",
-  },
-  meridianWrapper: {
-    position: "relative",
-    width: "200px",
-    height: "440px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bodyImage: {
+  heroAvatarImage: {
     height: "100%",
     width: "auto",
-    opacity: 0.28,
-    filter: "drop-shadow(0 0 18px rgba(0, 240, 255, 0.4))",
+    objectFit: "contain",
+    borderRadius: "16px",
+    filter: "contrast(1.18) saturate(1.25) brightness(1.08)",
+    boxShadow: "0 0 50px rgba(168, 85, 247, 0.45)",
     userSelect: "none",
+    pointerEvents: "none",
+  },
+  imageVignetteOverlay: {
+    position: "absolute",
+    inset: 0,
+    background: "radial-gradient(ellipse 95% 95% at 50% 50%, transparent 60%, rgba(10, 14, 26, 0.85) 100%)",
     pointerEvents: "none",
   },
   spinalAxisLine: {
     position: "absolute",
-    top: "7%",
-    bottom: "18%",
+    top: "20%",
+    bottom: "22%",
     left: "50%",
-    width: "2px",
-    background: "linear-gradient(180deg, #ec4899 0%, #a855f7 20%, #3b82f6 40%, #10b981 60%, #eab308 75%, #f97316 88%, #ef4444 100%)",
+    width: "3px",
+    background: "linear-gradient(180deg, #ec4899 0%, #a855f7 16%, #00f0ff 33%, #10b981 50%, #f59e0b 66%, #f97316 83%, #ef4444 100%)",
     transform: "translateX(-50%)",
-    opacity: 0.75,
-    boxShadow: "0 0 12px rgba(255, 255, 255, 0.6)",
+    boxShadow: "0 0 12px rgba(255, 255, 255, 0.7), 0 0 25px rgba(168, 85, 247, 0.5)",
+    zIndex: 10,
+    borderRadius: "2px",
+  },
+  spinalPulseHead: {
+    position: "absolute",
+    width: "7px",
+    height: "7px",
+    borderRadius: "50%",
+    left: "50%",
+    transform: "translateX(-50%)",
+    animation: "spinalPulseTravel 3.5s infinite ease-in-out",
   },
   meridianNode: {
     position: "absolute",
-    width: "46px",
-    height: "46px",
+    width: "36px",
+    height: "36px",
     borderRadius: "50%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     cursor: "pointer",
-    transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease",
     textDecoration: "none",
+    transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease",
   },
-  nodeTooltip: {
+  pulseRing: {
     position: "absolute",
-    left: "54px",
-    background: "rgba(11, 15, 25, 0.92)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
-    color: "#ffffff",
-    padding: "3px 9px",
-    borderRadius: "6px",
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    whiteSpace: "nowrap",
+    inset: "-6px",
+    borderRadius: "50%",
+    border: "2px solid",
     pointerEvents: "none",
   },
   masteryCheck: {
     position: "absolute",
-    bottom: "-2px",
-    right: "-2px",
-    width: "16px",
-    height: "16px",
+    top: "-3px",
+    right: "-3px",
+    width: "15px",
+    height: "15px",
     borderRadius: "50%",
     background: "#10b981",
     color: "#ffffff",
-    fontSize: "0.7rem",
+    fontSize: "9px",
     fontWeight: 900,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 0 8px #10b981",
+    boxShadow: "0 0 6px #10b981",
+    border: "1px solid #ffffff",
+  },
+  guideFilament: {
+    position: "absolute",
+    height: "1px",
+    borderTop: "1px dashed",
+    pointerEvents: "none",
+    transition: "all 0.25s ease",
+    zIndex: 12,
+  },
+  hudLabelPill: {
+    position: "absolute",
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    padding: "6px 12px",
+    borderRadius: "12px",
+    border: "1px solid",
+    cursor: "pointer",
+    transition: "all 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+    whiteSpace: "nowrap",
+  },
+  hudBadgeTitleRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+  },
+  hudSphereName: {
+    fontSize: "0.78rem",
+    fontWeight: 800,
+    letterSpacing: "0.01em",
+  },
+  miniCompleteBadge: {
+    fontSize: "0.62rem",
+    padding: "1px 4px",
+    borderRadius: "4px",
+    background: "rgba(16, 185, 129, 0.2)",
+    color: "#34d399",
+    fontWeight: 800,
+  },
+  hudChakraSub: {
+    display: "block",
+    fontSize: "0.66rem",
+    color: "#94a3b8",
+    fontWeight: 600,
+    marginTop: "1px",
   },
   telemetryCard: {
-    background: "rgba(10, 15, 29, 0.75)",
-    backdropFilter: "blur(24px) saturate(180%)",
-    border: "1px solid rgba(255, 255, 255, 0.12)",
     borderRadius: "20px",
+    background: "rgba(12, 18, 36, 0.65)",
+    backdropFilter: "blur(24px)",
+    WebkitBackdropFilter: "blur(24px)",
+    border: "1px solid rgba(255, 255, 255, 0.12)",
     padding: "24px",
     display: "flex",
     flexDirection: "column",
@@ -850,7 +690,7 @@ const styles = {
     margin: 0,
     fontSize: "0.78rem",
     color: "#94a3b8",
-    lineHeight: 1.4,
+    lineHeight: 1.45,
   },
   progressSection: {
     marginTop: "4px",
@@ -885,6 +725,31 @@ const styles = {
   taskCountNotice: {
     fontSize: "0.68rem",
     color: "#64748b",
+  },
+  specBox: {
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    gap: "10px",
+    background: "rgba(255, 255, 255, 0.03)",
+    borderRadius: "12px",
+    padding: "10px 14px",
+    border: "1px solid rgba(255, 255, 255, 0.06)",
+  },
+  specItem: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
+  },
+  specLabel: {
+    fontSize: "0.62rem",
+    fontWeight: 800,
+    color: "#64748b",
+    letterSpacing: "0.08em",
+  },
+  specVal: {
+    fontSize: "0.8rem",
+    color: "#ffffff",
+    fontWeight: 700,
   },
   enterBtn: {
     display: "flex",
