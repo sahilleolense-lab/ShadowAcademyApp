@@ -607,6 +607,24 @@ export const SAHIL_CHASE_STATEMENT_DATA = {
       amount: -37.95,
       notes: "Apple Music, iCloud 2TB, Apple TV+ family cloud",
     },
+    {
+      rawDate: "11/04/2026",
+      merchant: "Card Purchase Shell Clean Fuel #4912 Chicago IL Card 4821",
+      amount: -48.20,
+      notes: "Premium unleaded fuel refill at Shell gas station",
+    },
+    {
+      rawDate: "11/05/2026",
+      merchant: "Card Purchase Whole Foods Market #10429 Card 4821",
+      amount: -86.42,
+      notes: "Organic fresh produce, wild salmon, avocados, blueberries",
+    },
+    {
+      rawDate: "11/06/2026",
+      merchant: "Card Purchase BP Gas Station #3210 Card 4821",
+      amount: -42.50,
+      notes: "Unleaded fuel refill at BP gas station",
+    },
   ],
 };
 
@@ -786,7 +804,325 @@ export function cleanMerchantDescription(rawDesc = "") {
     const m = d.match(/online transfer from chk \.\.\.(\d+)/i);
     return `Online Transfer from Checking (•••-${m[1]})`;
   }
+  if (/atm withdrawal.*card\s*(\d{4})/i.test(d)) {
+    const m = d.match(/atm withdrawal.*card\s*(\d{4})/i);
+    return `Chase ATM Cash Withdrawal (Card •••• ${m[1]})`;
+  }
   return d.replace(/\s+/g, " ");
+}
+
+/**
+ * Extracts specific card numbers, linked debit cards, and self-transfer account endings
+ * Handles checking accounts with multiple debit cards (e.g. Card 6479, Card 5351)
+ * and self-transfers between multiple checking/savings accounts (Chk ...4171, Chk ...5345, Chk ...3920).
+ */
+export function extractCardAndAccount(rawDesc = "", statementAccount = "Checking •••-1257") {
+  const d = String(rawDesc).trim();
+
+  // 1. Explicit debit card with 4-digit number (e.g., "Card 6479", "Card 5351", "Card 4821")
+  const cardMatch = d.match(/card\s+#?(\d{4})\b/i);
+  if (cardMatch) {
+    const last4 = cardMatch[1];
+    return {
+      type: "debit_card",
+      key: `card_${last4}`,
+      displayName: `Debit Card •••• ${last4}`,
+      shortLabel: `Card •••• ${last4}`,
+      last4,
+      isCard: true,
+      isSelfTransfer: false,
+      badgeColor: "#38bdf8", // cyan
+    };
+  }
+
+  // 2. Self Transfer TO another checking/savings account (e.g. "Online Transfer To Chk ...4171")
+  const transferToMatch = d.match(/(?:online\s+)?transfer\s+to\s+(?:chk|checking|sav|savings)?\s*\.{2,3}\s*(\d{3,4})/i);
+  if (transferToMatch) {
+    const last4 = transferToMatch[1];
+    return {
+      type: "self_transfer_out",
+      key: `transfer_chk_${last4}`,
+      displayName: `Self Transfer → Chk •••• ${last4}`,
+      shortLabel: `To Chk •••• ${last4}`,
+      last4,
+      isCard: false,
+      isSelfTransfer: true,
+      direction: "out",
+      badgeColor: "#a855f7", // purple
+    };
+  }
+
+  // 3. Self Transfer FROM another checking/savings account (e.g. "Online Transfer From Chk ...3920")
+  const transferFromMatch = d.match(/(?:online\s+)?transfer\s+from\s+(?:chk|checking|sav|savings)?\s*\.{2,3}\s*(\d{3,4})/i);
+  if (transferFromMatch) {
+    const last4 = transferFromMatch[1];
+    return {
+      type: "self_transfer_in",
+      key: `transfer_chk_${last4}`,
+      displayName: `Self Transfer ← Chk •••• ${last4}`,
+      shortLabel: `From Chk •••• ${last4}`,
+      last4,
+      isCard: false,
+      isSelfTransfer: true,
+      direction: "in",
+      badgeColor: "#10b981", // emerald
+    };
+  }
+
+  // 4. Other Card Purchases without explicit card # (e.g. "Recurring Card Purchase 07/18 Tmobile...")
+  if (/recurring card purchase|card purchase/i.test(d)) {
+    return {
+      type: "debit_card_general",
+      key: "card_primary",
+      displayName: "Debit Card (Linked Primary)",
+      shortLabel: "Card (Primary)",
+      last4: null,
+      isCard: true,
+      isSelfTransfer: false,
+      badgeColor: "#0284c7",
+    };
+  }
+
+  // 5. Credit Card Paydown (e.g., Capital One Mobile Pmt)
+  if (/capital one/i.test(d)) {
+    return {
+      type: "credit_paydown",
+      key: "credit_capital_one",
+      displayName: "Credit Card (Capital One Paydown)",
+      shortLabel: "Capital One Card",
+      last4: null,
+      isCard: true,
+      isSelfTransfer: false,
+      badgeColor: "#f59e0b", // amber
+    };
+  }
+
+  // 6. Direct Account / ACH / Wire / Payroll
+  let label = "Direct Checking / ACH / Wire";
+  let short = "Direct ACH";
+  if (/payroll/i.test(d)) {
+    label = "Direct Deposit (Payroll)";
+    short = "Payroll DD";
+  } else if (/wire/i.test(d)) {
+    label = "International Wire Transfer";
+    short = "Wire Transfer";
+  } else if (/onemain/i.test(d)) {
+    label = "Direct ACH (OneMain Loan)";
+    short = "Loan ACH";
+  } else if (/state farm/i.test(d)) {
+    label = "Direct ACH (State Farm)";
+    short = "Insurance ACH";
+  }
+
+  return {
+    type: "direct_ach",
+    key: "direct_checking",
+    displayName: label,
+    shortLabel: short,
+    last4: "1257",
+    isCard: false,
+    isSelfTransfer: false,
+    badgeColor: "#64748b", // slate
+  };
+}
+
+/**
+ * Vendor Category & Vendor Name Extractor
+ * Classifies transactions into standard consumer categories:
+ * - Gas Station & Fuel
+ * - Food & Groceries
+ * - Dining Out & Cafes
+ * - Online Payments & Orders
+ * - Bank & Self Transfers
+ * - Credit Card Paydown
+ * - Recurring Loans & Financing
+ * - Insurance & Utilities
+ * - ATM Cash Withdrawals
+ * - Income & Direct Deposits
+ */
+export function extractVendorAndCategory(rawDesc = "", amount = 0) {
+  const d = String(rawDesc).trim();
+  const m = d.toLowerCase();
+
+  // 1. Credit Card Paydown (check early to avoid hash collisions)
+  if (m.includes("capital one")) {
+    return {
+      category: "Credit Card Paydown",
+      categoryKey: "credit_card",
+      categoryIcon: "CreditCard",
+      vendor: "Capital One Card Payment",
+      color: "#f59e0b",
+    };
+  }
+
+  // 2. Bank Account Transfers & Self Transfers
+  if (m.includes("transfer to") || m.includes("transfer from") || m.includes("zelle") || m.includes("wire")) {
+    let vendor = "Bank Account Transfer";
+    const chkMatch = m.match(/chk\s*\.{2,3}\s*(\d{3,4})/i);
+    if (chkMatch) {
+      vendor = m.includes("from")
+        ? `Self Transfer from Chk •••• ${chkMatch[1]}`
+        : `Self Transfer to Chk •••• ${chkMatch[1]}`;
+    } else if (m.includes("wire")) {
+      vendor = "International Wire (to Sahil)";
+    } else if (m.includes("zelle")) {
+      vendor = "Zelle Transfer Payment";
+    }
+    return {
+      category: "Bank & Self Transfers",
+      categoryKey: "transfers",
+      categoryIcon: "ArrowLeftRight",
+      vendor,
+      color: "#a855f7",
+    };
+  }
+
+  // 3. Fuel & Gas Station
+  if (
+    /\b(shell|chevron|speedway|exxon|mobil|wawa|circle k|7-eleven|marathon|valero|citgo|sunoco|fuel|gas station)\b/i.test(d) ||
+    /\bbp\b/i.test(d) ||
+    /\bgas\b/i.test(d)
+  ) {
+    let vendor = "Gas Station / Fuel";
+    if (/shell/i.test(d)) vendor = "Shell Clean Fuel";
+    else if (/\bbp\b/i.test(d)) vendor = "BP Gas Station";
+    else if (/speedway/i.test(d)) vendor = "Speedway Fuel";
+    else if (/chevron/i.test(d)) vendor = "Chevron Gas";
+    else if (/exxon|mobil/i.test(d)) vendor = "ExxonMobil";
+    return {
+      category: "Gas Station & Fuel",
+      categoryKey: "fuel",
+      categoryIcon: "Fuel",
+      vendor,
+      color: "#eab308",
+    };
+  }
+
+  // 4. Food & Groceries
+  if (
+    /\b(whole foods|trader joe|sprouts|kroger|aldi|jewel-osco|jewel|meijer|costco|safeway|heb|publix|market|grocery|groceries|supermarket)\b/i.test(d)
+  ) {
+    let vendor = "Supermarket / Groceries";
+    if (/whole foods/i.test(d)) vendor = "Whole Foods Market";
+    else if (/trader joe/i.test(d)) vendor = "Trader Joe's";
+    else if (/sprouts/i.test(d)) vendor = "Sprouts Farmers Market";
+    else if (/aldi/i.test(d)) vendor = "Aldi Market";
+    else if (/jewel/i.test(d)) vendor = "Jewel-Osco";
+    return {
+      category: "Food & Groceries",
+      categoryKey: "groceries",
+      categoryIcon: "ShoppingCart",
+      vendor,
+      color: "#10b981",
+    };
+  }
+
+  // 5. Dining Out & Cafes
+  if (
+    /\b(blue bottle|starbucks|chipotle|mcdonald|restaurant|cafe|café|espresso|matcha|bakery|diner|burger|pizza|taco|coffee)\b/i.test(d)
+  ) {
+    let vendor = "Dining & Coffee";
+    if (/blue bottle/i.test(d)) vendor = "Blue Bottle Specialty Coffee";
+    else if (/starbucks/i.test(d)) vendor = "Starbucks Coffee";
+    else if (/chipotle/i.test(d)) vendor = "Chipotle Mexican Grill";
+    return {
+      category: "Dining Out & Cafes",
+      categoryKey: "dining",
+      categoryIcon: "Utensils",
+      vendor,
+      color: "#f97316",
+    };
+  }
+
+  // 6. Online Payments & Orders
+  if (
+    /\b(amazon|amzn|netflix|apple|paypal|google|ebay|target\.com)\b/i.test(d) ||
+    /prime\*/i.test(d)
+  ) {
+    let vendor = "Online Merchant / Order";
+    if (/amazon|amzn/i.test(d)) vendor = "Amazon.com & Prime";
+    else if (/netflix/i.test(d)) vendor = "Netflix Streaming";
+    else if (/apple/i.test(d)) vendor = "Apple Services";
+    else if (/paypal/i.test(d)) vendor = "PayPal Online Order";
+    return {
+      category: "Online Payments & Orders",
+      categoryKey: "online_orders",
+      categoryIcon: "Package",
+      vendor,
+      color: "#06b6d4",
+    };
+  }
+
+  // 7. Telecom & Wireless
+  if (/\b(tmobile|t-mobile|verizon|at&t)\b/i.test(d)) {
+    return {
+      category: "Telecom & Wireless",
+      categoryKey: "telecom",
+      categoryIcon: "Smartphone",
+      vendor: "T-Mobile Wireless AutoPay",
+      color: "#ec4899",
+    };
+  }
+
+  // 8. Recurring Loans & Financing
+  if (/onemain/i.test(d)) {
+    return {
+      category: "Loans & Financing",
+      categoryKey: "loans",
+      categoryIcon: "Building2",
+      vendor: "OneMain Financial Loan ACH",
+      color: "#6366f1",
+    };
+  }
+
+  // 9. Insurance
+  if (/state farm|insurance|geico|progressive/i.test(d)) {
+    return {
+      category: "Insurance & Protection",
+      categoryKey: "insurance",
+      categoryIcon: "ShieldCheck",
+      vendor: "State Farm Insurance",
+      color: "#14b8a6",
+    };
+  }
+
+  // 10. Cash & ATM Withdrawals
+  if (/atm withdrawal|cash withdrawal/i.test(d)) {
+    let vendor = "Chase ATM Cash Withdrawal";
+    if (/randall/i.test(d)) vendor = "Chase ATM (Randall Rd)";
+    else if (/princeton/i.test(d)) vendor = "Chase ATM (Huntley Princeton Dr)";
+    return {
+      category: "ATM Cash Withdrawals",
+      categoryKey: "atm_cash",
+      categoryIcon: "Coins",
+      vendor,
+      color: "#84cc16",
+    };
+  }
+
+  // 11. Income & Deposits
+  if (amount > 0 || /payroll|direct deposit|empower|401k|retainer/i.test(d)) {
+    let vendor = "Direct Deposit Income";
+    if (/payroll/i.test(d)) vendor = "JPMorgan Chase Payroll Deposit";
+    else if (/empower|401k/i.test(d)) vendor = "JPM Chase 401(k) Empower Retirement";
+    else if (/retainer|consulting/i.test(d)) vendor = "Consulting Retainer Deposit";
+    return {
+      category: "Income & Inflows",
+      categoryKey: "income",
+      categoryIcon: "TrendingUp",
+      vendor,
+      color: "#34d399",
+    };
+  }
+
+  // 12. Fallback
+  return {
+    category: "General Expense",
+    categoryKey: "general",
+    categoryIcon: "Layers",
+    vendor: cleanMerchantDescription(d),
+    color: "#94a3b8",
+  };
 }
 
 /**
@@ -931,12 +1267,22 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
   const billingUpdates = [];
   const newlyIdentifiedRecurringBills = [];
 
+  let runningBalTracker = statementDataset.startingBalance || 0;
+
   rawEntries.forEach((raw, index) => {
     const dateNorm = normalizeDate(raw.rawDate, baseYear);
     const cleanMerchant = cleanMerchantDescription(raw.merchant);
-    const category = raw.category || categorizeTransaction(raw.merchant, raw.amount);
+    const cardInfo = extractCardAndAccount(raw.merchant, statementDataset.accountName);
+    const vendorInfo = extractVendorAndCategory(raw.merchant, raw.amount);
+    const category = raw.category || vendorInfo.category || categorizeTransaction(raw.merchant, raw.amount);
     const isExpense = raw.amount < 0;
     const absAmount = Math.abs(raw.amount);
+
+    if (typeof raw.runningBalance === "number") {
+      runningBalTracker = raw.runningBalance;
+    } else {
+      runningBalTracker = Math.round((runningBalTracker + raw.amount) * 100) / 100;
+    }
 
     const recurringInfo = detectRecurringBillPattern(raw.merchant, category, raw.amount);
     const billMatch = isExpense ? matchStatementToExistingBills({ merchant: raw.merchant, amount: raw.amount }, existingBills) : { isMatch: false };
@@ -964,7 +1310,21 @@ export function processGloriaBankStatement(statementDataset, existingBills = [])
       statementRef: statementFileName,
       notes: raw.notes || `Statement transaction from ${statementFileName}`,
       lineItems: raw.lineItems || [],
-      runningBalance: raw.runningBalance || null,
+      runningBalance: typeof raw.runningBalance === "number" ? raw.runningBalance : runningBalTracker,
+      // Card & Sub-Account Segregation Metadata
+      cardInfo,
+      cardChannel: cardInfo.displayName,
+      cardShort: cardInfo.shortLabel,
+      cardKey: cardInfo.key,
+      cardLast4: cardInfo.last4,
+      isCard: cardInfo.isCard,
+      isSelfTransfer: cardInfo.isSelfTransfer,
+      // Vendor & Consumer Category Metadata
+      vendorInfo,
+      vendorName: vendorInfo.vendor,
+      vendorCategory: vendorInfo.category,
+      vendorCategoryKey: vendorInfo.categoryKey,
+      vendorColor: vendorInfo.color,
       // Recurring metadata
       isRecurringCandidate: recurringInfo.isRecurring,
       recurrenceInterval: recurringInfo.interval || null,
