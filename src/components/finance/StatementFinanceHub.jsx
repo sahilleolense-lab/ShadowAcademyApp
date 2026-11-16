@@ -24,9 +24,7 @@ import {
   CheckCircle2,
   PieChart,
   Clock,
-  Sparkles,
   ChevronDown,
-  ChevronUp,
   CreditCard,
   Building2,
   ShieldCheck,
@@ -45,103 +43,68 @@ import {
   BarChart3,
   Check,
   X,
+  SlidersHorizontal,
+  ChevronRight,
+  FileSpreadsheet,
+  Receipt,
+  Download,
+  Info,
+  ArrowUpDown,
 } from "lucide-react";
 
-// Canonical statements ready for immediate exploration and real-number analysis
-const STATEMENT_CYCLES = [
-  {
-    id: "all_across",
-    title: "🌟 All Statements Combined",
-    shortTitle: "All Statements",
-    period: "Multi-Account & Multi-Cycle Aggregate",
-    startDate: "2026-07-18",
-    endDate: "2026-11-09",
-    fileName: "All Ingested Checking & Card Statements",
-    isAggregate: true,
-    accountHolder: "Gloria Vazquez & Sahil Kargutkar",
-    institution: "Chase & Capital One Consolidated",
-    accountNumber: "All Linked Cards & Accounts",
-    accountName: "Consolidated Checking & Cards",
-  },
+// Canonical bank statements with clean human titles
+const STATEMENT_OPTIONS = [
   {
     id: "gloria_chase_sep",
-    title: "Sep 2026 Statement",
-    shortTitle: "Sep 2026",
-    period: "Aug 20, 2026 – Sep 18, 2026",
+    account: "Chase Total Checking (•••-1257)",
+    periodLabel: "Sep 2026 (Aug 20 – Sep 18, 2026)",
     startDate: "2026-08-20",
     endDate: "2026-09-18",
-    fileName: "20260918-statements-1257-.pdf",
     dataset: GLORIA_CHASE_SEP2026_DATA,
-    accountHolder: "Gloria Vazquez",
+    fileName: "20260918-statements-1257-.pdf",
+    holder: "Gloria Vazquez",
     institution: "JPMorgan Chase Bank, N.A.",
-    accountNumber: "•••-1257",
-    accountName: "Chase Total Checking",
   },
   {
     id: "gloria_chase_oct",
-    title: "Oct 2026 Statement",
-    shortTitle: "Oct 2026",
-    period: "Sep 19, 2026 – Oct 20, 2026",
+    account: "Chase Total Checking (•••-1257)",
+    periodLabel: "Oct 2026 (Sep 19 – Oct 20, 2026)",
     startDate: "2026-09-19",
     endDate: "2026-10-20",
-    fileName: "20261020-statements-1257-.pdf",
     dataset: GLORIA_CHASE_OCT2026_DATA,
-    accountHolder: "Gloria Vazquez",
+    fileName: "20261020-statements-1257-.pdf",
+    holder: "Gloria Vazquez",
     institution: "JPMorgan Chase Bank, N.A.",
-    accountNumber: "•••-1257",
-    accountName: "Chase Total Checking",
   },
   {
     id: "gloria_chase_aug",
-    title: "Aug 2026 Statement",
-    shortTitle: "Aug 2026",
-    period: "Jul 18, 2026 – Aug 19, 2026",
+    account: "Chase Total Checking (•••-1257)",
+    periodLabel: "Aug 2026 (Jul 18 – Aug 19, 2026)",
     startDate: "2026-07-18",
     endDate: "2026-08-19",
-    fileName: "20260819-statements-1257-.pdf",
     dataset: GLORIA_CHASE_AUG2026_DATA,
-    accountHolder: "Gloria Vazquez",
+    fileName: "20260819-statements-1257-.pdf",
+    holder: "Gloria Vazquez",
     institution: "JPMorgan Chase Bank, N.A.",
-    accountNumber: "•••-1257",
-    accountName: "Chase Total Checking",
   },
   {
-    id: "sahil_chase",
-    title: "Sahil Chase (Nov 2026)",
-    shortTitle: "Sahil Chase",
-    period: "Nov 01, 2026 – Nov 09, 2026",
-    startDate: "2026-11-01",
+    id: "all_consolidated",
+    account: "All Bank Accounts Consolidated",
+    periodLabel: "All Ingested Statement Cycles (Aug – Nov 2026)",
+    startDate: "2026-07-18",
     endDate: "2026-11-09",
-    fileName: "Chase_Checking_Nov2026.pdf",
-    dataset: SAHIL_CHASE_STATEMENT_DATA,
-    accountHolder: "Sahil Deepak Kargutkar",
-    institution: "JPMorgan Chase Bank, N.A.",
-    accountNumber: "•••-4821",
-    accountName: "Chase Premier Checking",
-  },
-  {
-    id: "gloria_capital_one",
-    title: "Gloria CapOne (Nov 2026)",
-    shortTitle: "Gloria CapOne",
-    period: "Nov 01, 2026 – Nov 09, 2026",
-    startDate: "2026-11-01",
-    endDate: "2026-11-09",
-    fileName: "CapitalOne_Gloria_Checking_Nov2026.pdf",
-    dataset: GLORIA_CAPITAL_ONE_STATEMENT_DATA,
-    accountHolder: "Gloria Sovereign",
-    institution: "Capital One Banking",
-    accountNumber: "•••-9012",
-    accountName: "Gloria Sovereign Checking",
+    isAggregate: true,
+    fileName: "Consolidated Bank Ledger",
+    holder: "Gloria Vazquez & Sahil Kargutkar",
+    institution: "Chase & Capital One Consolidated",
   },
 ];
 
-// Helper to format currency
 function fmt(num) {
   const n = typeof num === "number" ? num : 0;
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Helper to format ISO date
 function formatShortDate(dateStr) {
   if (!dateStr) return "";
   try {
@@ -167,48 +130,38 @@ function formatFullDate(dateStr) {
 export default function StatementFinanceHub() {
   const { finances } = useApp();
 
-  const queryParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-  const initialCycle = queryParams?.get("cycle") || "gloria_chase_sep";
-  const initialView = queryParams?.get("view") || "list";
+  // Primary Rydoo-style App View: "expenses" (Live Expense Ledger) | "cards" (Cards & Transfers) | "analytics" (Category Insights)
+  const [activeTab, setActiveTab] = useState("expenses");
 
-  // Active statement cycle state: defaults to Sep 2026 or URL param
-  const [activeCycleId, setActiveCycleId] = useState(initialCycle);
-  // Sub-view: "list" (Simple List View) | "cards" (Cards & Transfers Segregation) | "vendors" (Vendor & Category Spend) | "weeks" (Week & Cycle Wise)
-  const [activeView, setActiveView] = useState(initialView);
-  // Type Filter: "all" | "expenses" | "income"
-  const [typeFilter, setTypeFilter] = useState("all");
-  // Selected Card filter: null or cardKey string
-  const [selectedCardFilter, setSelectedCardFilter] = useState(null);
-  // Selected Category filter: null or category string
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  // Selected Vendor filter: null or vendor string
-  const [selectedVendorFilter, setSelectedVendorFilter] = useState(null);
-  // Search query
+  // Filter Dropdown States
+  const [selectedStatementId, setSelectedStatementId] = useState("gloria_chase_sep");
+  const [selectedCardFilter, setSelectedCardFilter] = useState("all");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("all");
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState("all"); // "all" | "expenses" | "income" | "transfers"
+  const [sortBy, setSortBy] = useState("date_desc"); // "date_desc" | "date_asc" | "amount_desc" | "amount_asc"
   const [searchQuery, setSearchQuery] = useState("");
-  // Upload statement modal state
+
+  // Slide-over transaction detail drawer (Rydoo expense detail view)
+  const [activeTxDetail, setActiveTxDetail] = useState(null);
+
+  // Upload modal state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  // Expandable cards & vendors state
-  const [expandedCards, setExpandedCards] = useState({});
-  const [expandedVendors, setExpandedVendors] = useState({});
-  const [expandedWeeks, setExpandedWeeks] = useState({ 0: true, 1: true, 2: true, 3: true, 4: true });
 
-  const activeCycle = useMemo(() => {
-    return STATEMENT_CYCLES.find((c) => c.id === activeCycleId) || STATEMENT_CYCLES[1];
-  }, [activeCycleId]);
+  // Active statement descriptor
+  const activeStatement = useMemo(() => {
+    return STATEMENT_OPTIONS.find((s) => s.id === selectedStatementId) || STATEMENT_OPTIONS[0];
+  }, [selectedStatementId]);
 
-  // Compile transactions based on statement scope
-  const allRawTransactions = useMemo(() => {
-    if (activeCycle.isAggregate) {
-      // Aggregate across all canonical statements + user imported transactions
-      const augTxs = processGloriaBankStatement(GLORIA_CHASE_AUG2026_DATA, finances.bills).transactions;
-      const sepTxs = processGloriaBankStatement(GLORIA_CHASE_SEP2026_DATA, finances.bills).transactions;
-      const octTxs = processGloriaBankStatement(GLORIA_CHASE_OCT2026_DATA, finances.bills).transactions;
-      const sahilTxs = processGloriaBankStatement(SAHIL_CHASE_STATEMENT_DATA, finances.bills).transactions;
-      const capOneTxs = processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills).transactions;
+  // Load and compile transactions according to statement selection
+  const rawTransactions = useMemo(() => {
+    if (activeStatement.isAggregate) {
+      const aug = processGloriaBankStatement(GLORIA_CHASE_AUG2026_DATA, finances.bills).transactions;
+      const sep = processGloriaBankStatement(GLORIA_CHASE_SEP2026_DATA, finances.bills).transactions;
+      const oct = processGloriaBankStatement(GLORIA_CHASE_OCT2026_DATA, finances.bills).transactions;
+      const sahil = processGloriaBankStatement(SAHIL_CHASE_STATEMENT_DATA, finances.bills).transactions;
+      const capOne = processGloriaBankStatement(GLORIA_CAPITAL_ONE_STATEMENT_DATA, finances.bills).transactions;
 
-      const combined = [...sepTxs, ...octTxs, ...augTxs, ...sahilTxs, ...capOneTxs];
-
-      // Deduplicate by ID
+      const combined = [...sep, ...oct, ...aug, ...sahil, ...capOne];
       const seen = new Set();
       const deduped = [];
       for (const t of combined) {
@@ -217,476 +170,281 @@ export default function StatementFinanceHub() {
           deduped.push(t);
         }
       }
-
-      // Sort chronologically descending
-      return deduped.sort((a, b) => b.date.localeCompare(a.date));
+      return deduped;
     }
 
-    // Specific statement cycle
-    const parsed = processGloriaBankStatement(activeCycle.dataset, finances.bills);
-    return [...parsed.transactions].sort((a, b) => b.date.localeCompare(a.date));
-  }, [activeCycle, finances.bills]);
+    const processed = processGloriaBankStatement(activeStatement.dataset, finances.bills);
+    return processed.transactions || [];
+  }, [activeStatement, finances.bills]);
 
-  // Executive Numbers directly computed from current scope
+  // Extract all available Card / Sub-Account options for the dropdown
+  const availableCards = useMemo(() => {
+    const map = {};
+    rawTransactions.forEach((tx) => {
+      const key = tx.cardKey || "direct_checking";
+      const label = tx.cardChannel || "Direct Checking / ACH";
+      if (!map[key]) {
+        map[key] = { key, label, count: 0 };
+      }
+      map[key].count += 1;
+    });
+    return Object.values(map);
+  }, [rawTransactions]);
+
+  // Extract all available Categories for the dropdown
+  const availableCategories = useMemo(() => {
+    const set = new Set();
+    rawTransactions.forEach((tx) => {
+      if (tx.vendorCategory) set.add(tx.vendorCategory);
+      else if (tx.category) set.add(tx.category);
+    });
+    return Array.from(set).sort();
+  }, [rawTransactions]);
+
+  // Filtered & Sorted Transactions
+  const filteredTransactions = useMemo(() => {
+    return rawTransactions
+      .filter((tx) => {
+        // Transaction Type Filter
+        if (selectedTypeFilter === "expenses" && tx.amount > 0) return false;
+        if (selectedTypeFilter === "income" && tx.amount < 0) return false;
+        if (selectedTypeFilter === "transfers" && !tx.isSelfTransfer) return false;
+
+        // Card / Sub-Account Filter
+        if (selectedCardFilter !== "all") {
+          if (tx.cardKey !== selectedCardFilter && tx.cardChannel !== selectedCardFilter) return false;
+        }
+
+        // Category Filter
+        if (selectedCategoryFilter !== "all") {
+          if (tx.vendorCategory !== selectedCategoryFilter && tx.category !== selectedCategoryFilter) return false;
+        }
+
+        // Search Query
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchM = (tx.merchant || "").toLowerCase().includes(q);
+          const matchV = (tx.vendorName || "").toLowerCase().includes(q);
+          const matchC = (tx.vendorCategory || "").toLowerCase().includes(q);
+          const matchCard = (tx.cardChannel || "").toLowerCase().includes(q);
+          const matchAmt = String(Math.abs(tx.amount)).includes(q);
+          if (!matchM && !matchV && !matchC && !matchCard && !matchAmt) return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "date_desc") return b.date.localeCompare(a.date);
+        if (sortBy === "date_asc") return a.date.localeCompare(b.date);
+        if (sortBy === "amount_desc") return Math.abs(b.amount) - Math.abs(a.amount);
+        if (sortBy === "amount_asc") return Math.abs(a.amount) - Math.abs(b.amount);
+        return 0;
+      });
+  }, [rawTransactions, selectedTypeFilter, selectedCardFilter, selectedCategoryFilter, searchQuery, sortBy]);
+
+  // Executive Numbers
   const totalEarned = useMemo(() => {
-    return allRawTransactions
-      .filter((t) => t.amount > 0)
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [allRawTransactions]);
+    return rawTransactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  }, [rawTransactions]);
 
   const totalSpent = useMemo(() => {
-    return allRawTransactions
-      .filter((t) => t.amount < 0)
-      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
-  }, [allRawTransactions]);
+    return rawTransactions.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  }, [rawTransactions]);
+
+  const totalTransfersOut = useMemo(() => {
+    return rawTransactions.filter((t) => t.isSelfTransfer && t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  }, [rawTransactions]);
 
   const netCashflow = totalEarned - totalSpent;
+  const startingBalance = activeStatement.dataset ? activeStatement.dataset.startingBalance : 13252.23;
+  const endingBalance = activeStatement.dataset ? activeStatement.dataset.endingBalance : (startingBalance + netCashflow);
 
-  const startingBalance = activeCycle.dataset ? activeCycle.dataset.startingBalance : 13252.23;
-  const endingBalance = activeCycle.dataset ? activeCycle.dataset.endingBalance : (startingBalance + netCashflow);
-
-  // Filtered transactions for the simple list view
-  const filteredTransactions = useMemo(() => {
-    return allRawTransactions.filter((tx) => {
-      // Type filter
-      if (typeFilter === "expenses" && tx.amount > 0) return false;
-      if (typeFilter === "income" && tx.amount < 0) return false;
-
-      // Card / Sub-Account filter
-      if (selectedCardFilter) {
-        if (tx.cardKey !== selectedCardFilter && tx.cardChannel !== selectedCardFilter) return false;
-      }
-
-      // Category filter
-      if (selectedCategory) {
-        if (tx.vendorCategory !== selectedCategory && tx.category !== selectedCategory) return false;
-      }
-
-      // Vendor filter
-      if (selectedVendorFilter) {
-        if (tx.vendorName !== selectedVendorFilter) return false;
-      }
-
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchM = (tx.merchant || "").toLowerCase().includes(q);
-        const matchV = (tx.vendorName || "").toLowerCase().includes(q);
-        const matchC = (tx.vendorCategory || "").toLowerCase().includes(q);
-        const matchCard = (tx.cardChannel || "").toLowerCase().includes(q);
-        const matchA = String(Math.abs(tx.amount)).includes(q);
-        if (!matchM && !matchV && !matchC && !matchCard && !matchA) return false;
-      }
-
-      return true;
-    });
-  }, [allRawTransactions, typeFilter, selectedCardFilter, selectedCategory, selectedVendorFilter, searchQuery]);
-
-  // =========================================================================
-  // REQUIREMENT 1: CARD & BANK ACCOUNT TRANSFERS SEGREGATION (Per Card & Grand Total)
-  // =========================================================================
-  const cardSegregationData = useMemo(() => {
+  // Card Segregation Breakdown (for Cards & Transfers tab)
+  const cardSummary = useMemo(() => {
     const map = {};
-
-    allRawTransactions.forEach((tx) => {
-      const cardKey = tx.cardKey || "direct_checking";
-      const cardLabel = tx.cardChannel || "Direct Checking / ACH / Wire";
-      const shortLabel = tx.cardShort || cardLabel;
-      const isCard = !!tx.isCard;
-      const isSelfTransfer = !!tx.isSelfTransfer;
-
-      if (!map[cardKey]) {
-        map[cardKey] = {
-          key: cardKey,
-          label: cardLabel,
-          shortLabel,
-          isCard,
-          isSelfTransfer,
-          last4: tx.cardLast4 || null,
+    rawTransactions.forEach((tx) => {
+      const key = tx.cardKey || "direct_checking";
+      const label = tx.cardChannel || "Direct Checking / ACH";
+      if (!map[key]) {
+        map[key] = {
+          key,
+          label,
+          shortLabel: tx.cardShort || label,
+          isCard: !!tx.isCard,
+          isSelfTransfer: !!tx.isSelfTransfer,
           totalSpent: 0,
           totalReceived: 0,
           count: 0,
           transactions: [],
         };
       }
-
-      if (tx.amount < 0) {
-        map[cardKey].totalSpent += Math.abs(tx.amount);
-      } else {
-        map[cardKey].totalReceived += tx.amount;
-      }
-      map[cardKey].count += 1;
-      map[cardKey].transactions.push(tx);
+      if (tx.amount < 0) map[key].totalSpent += Math.abs(tx.amount);
+      else map[key].totalReceived += tx.amount;
+      map[key].count += 1;
+      map[key].transactions.push(tx);
     });
+    return Object.values(map).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [rawTransactions]);
 
-    const groups = Object.values(map);
-
-    // Debit Cards Group
-    const debitCards = groups.filter((g) => g.isCard && !g.key.includes("credit"));
-    const debitCardsTotalSpent = debitCards.reduce((s, g) => s + g.totalSpent, 0);
-    const debitCardsTotalCount = debitCards.reduce((s, g) => s + g.count, 0);
-
-    // Self Transfers Group
-    const selfTransfers = groups.filter((g) => g.isSelfTransfer);
-    const selfTransfersTotalSpent = selfTransfers.reduce((s, g) => s + g.totalSpent, 0);
-    const selfTransfersTotalReceived = selfTransfers.reduce((s, g) => s + g.totalReceived, 0);
-    const selfTransfersTotalCount = selfTransfers.reduce((s, g) => s + g.count, 0);
-
-    // Credit Card Paydown & Other Direct ACH
-    const creditCards = groups.filter((g) => g.key.includes("credit"));
-    const creditCardsTotalSpent = creditCards.reduce((s, g) => s + g.totalSpent, 0);
-
-    const directAch = groups.filter((g) => !g.isCard && !g.isSelfTransfer);
-    const directAchTotalSpent = directAch.reduce((s, g) => s + g.totalSpent, 0);
-    const directAchTotalReceived = directAch.reduce((s, g) => s + g.totalReceived, 0);
-
-    // Grand Total Across ALL Cards Combined
-    const allCardsTotalSpent = groups.reduce((s, g) => s + g.totalSpent, 0);
-    const allCardsTotalReceived = groups.reduce((s, g) => s + g.totalReceived, 0);
-    const allCardsTotalCount = groups.reduce((s, g) => s + g.count, 0);
-
-    return {
-      allGroups: groups.sort((a, b) => b.totalSpent - a.totalSpent),
-      debitCards,
-      debitCardsTotalSpent,
-      debitCardsTotalCount,
-      selfTransfers,
-      selfTransfersTotalSpent,
-      selfTransfersTotalReceived,
-      selfTransfersTotalCount,
-      creditCards,
-      creditCardsTotalSpent,
-      directAch,
-      directAchTotalSpent,
-      directAchTotalReceived,
-      allCardsTotalSpent,
-      allCardsTotalReceived,
-      allCardsTotalCount,
-    };
-  }, [allRawTransactions]);
-
-  // =========================================================================
-  // REQUIREMENT 2: VENDOR & CATEGORY ROLLUP (Fuel, Food, Groceries, Online Orders, etc.)
-  // =========================================================================
-  const vendorSpendData = useMemo(() => {
-    const categoryMap = {};
-    const vendorMap = {};
-
-    allRawTransactions
+  // Vendor Spend Breakdown (for Analytics tab)
+  const vendorSummary = useMemo(() => {
+    const map = {};
+    rawTransactions
       .filter((t) => t.amount < 0)
       .forEach((tx) => {
-        const cat = tx.vendorCategory || "General Expense";
-        const vendor = tx.vendorName || tx.merchant || "Unknown Vendor";
-        const amt = Math.abs(tx.amount);
-
-        // Category rollup
-        if (!categoryMap[cat]) {
-          categoryMap[cat] = {
+        const v = tx.vendorName || tx.merchant || "Unknown Vendor";
+        const cat = tx.vendorCategory || "General";
+        if (!map[v]) {
+          map[v] = {
+            vendor: v,
             category: cat,
-            key: tx.vendorCategoryKey || cat.toLowerCase().replace(/[^a-z0-9]/g, "_"),
+            card: tx.cardChannel || "Checking",
             totalSpent: 0,
             count: 0,
-            color: tx.vendorColor || "#94a3b8",
-            vendors: new Set(),
-            transactions: [],
           };
         }
-        categoryMap[cat].totalSpent += amt;
-        categoryMap[cat].count += 1;
-        categoryMap[cat].vendors.add(vendor);
-        categoryMap[cat].transactions.push(tx);
-
-        // Vendor rollup
-        if (!vendorMap[vendor]) {
-          vendorMap[vendor] = {
-            vendor,
-            category: cat,
-            cardUsed: tx.cardChannel || "Checking",
-            cardLast4: tx.cardLast4 || null,
-            totalSpent: 0,
-            count: 0,
-            transactions: [],
-          };
-        }
-        vendorMap[vendor].totalSpent += amt;
-        vendorMap[vendor].count += 1;
-        vendorMap[vendor].transactions.push(tx);
+        map[v].totalSpent += Math.abs(tx.amount);
+        map[v].count += 1;
       });
+    return Object.values(map).sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [rawTransactions]);
 
-    const categories = Object.values(categoryMap)
-      .map((c) => ({
-        ...c,
-        vendorCount: c.vendors.size,
-        percentage: totalSpent > 0 ? ((c.totalSpent / totalSpent) * 100).toFixed(1) : "0",
-      }))
-      .sort((a, b) => b.totalSpent - a.totalSpent);
-
-    const vendors = Object.values(vendorMap)
-      .map((v) => ({
-        ...v,
-        avgAmount: v.count > 0 ? v.totalSpent / v.count : 0,
-        percentage: totalSpent > 0 ? ((v.totalSpent / totalSpent) * 100).toFixed(1) : "0",
-      }))
-      .sort((a, b) => b.totalSpent - a.totalSpent);
-
-    return { categories, vendors };
-  }, [allRawTransactions, totalSpent]);
-
-  // Week-Wise Segregation Buckets
-  const weekBuckets = useMemo(() => {
-    const list = [...filteredTransactions].sort((a, b) => a.date.localeCompare(b.date));
-    if (list.length === 0) return [];
-
-    const buckets = [];
-    const startDateObj = new Date(activeCycle.startDate);
-
-    for (let w = 0; w < 5; w++) {
-      const wStart = new Date(startDateObj);
-      wStart.setDate(startDateObj.getDate() + w * 7);
-
-      const wEnd = new Date(wStart);
-      wEnd.setDate(wStart.getDate() + 6);
-
-      const wStartStr = wStart.toISOString().split("T")[0];
-      const wEndStr = wEnd.toISOString().split("T")[0];
-
-      const weekTxs = list.filter((t) => t.date >= wStartStr && t.date <= wEndStr);
-
-      if (weekTxs.length > 0) {
-        const weekInflow = weekTxs.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-        const weekOutflow = weekTxs.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
-
-        buckets.push({
-          weekIndex: w + 1,
-          label: `Week ${w + 1}`,
-          rangeLabel: `${formatShortDate(wStartStr)} – ${formatShortDate(wEndStr)}`,
-          transactions: weekTxs,
-          inflow: weekInflow,
-          outflow: weekOutflow,
-          net: weekInflow - weekOutflow,
-        });
-      }
-    }
-
-    return buckets;
-  }, [filteredTransactions, activeCycle.startDate]);
-
-  // Toggle card accordion
-  const toggleCard = (key) => {
-    sound.playClick();
-    setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  // Toggle vendor accordion
-  const toggleVendor = (vendorName) => {
-    sound.playClick();
-    setExpandedVendors((prev) => ({ ...prev, [vendorName]: !prev[vendorName] }));
-  };
-
-  // Toggle week accordion
-  const toggleWeek = (idx) => {
-    sound.playClick();
-    setExpandedWeeks((prev) => ({ ...prev, [idx]: !prev[idx] }));
-  };
-
-  // Reset all filters
+  // Reset filter selections
   const resetFilters = () => {
     sound.playClick();
-    setTypeFilter("all");
-    setSelectedCardFilter(null);
-    setSelectedCategory(null);
-    setSelectedVendorFilter(null);
+    setSelectedCardFilter("all");
+    setSelectedCategoryFilter("all");
+    setSelectedTypeFilter("all");
     setSearchQuery("");
+    setSortBy("date_desc");
   };
 
-  // Helper icon renderer for vendor categories
-  const renderCategoryIcon = (catName, size = 15) => {
-    const c = (catName || "").toLowerCase();
-    if (c.includes("fuel") || c.includes("gas")) return <Fuel size={size} color="#eab308" />;
-    if (c.includes("grocery") || c.includes("groceries") || c.includes("food")) return <ShoppingCart size={size} color="#10b981" />;
-    if (c.includes("dining") || c.includes("cafe") || c.includes("coffee")) return <Utensils size={size} color="#f97316" />;
-    if (c.includes("online") || c.includes("order")) return <Package size={size} color="#06b6d4" />;
-    if (c.includes("transfer")) return <ArrowLeftRight size={size} color="#a855f7" />;
-    if (c.includes("credit card")) return <CreditCard size={size} color="#f59e0b" />;
-    if (c.includes("loan") || c.includes("debt")) return <Building2 size={size} color="#6366f1" />;
-    if (c.includes("insurance")) return <ShieldCheck size={size} color="#14b8a6" />;
-    if (c.includes("telecom") || c.includes("phone")) return <Smartphone size={size} color="#ec4899" />;
-    if (c.includes("atm") || c.includes("cash")) return <Coins size={size} color="#84cc16" />;
-    return <Layers size={size} color="#94a3b8" />;
+  const hasActiveFilters =
+    selectedCardFilter !== "all" ||
+    selectedCategoryFilter !== "all" ||
+    selectedTypeFilter !== "all" ||
+    searchQuery.trim() !== "" ||
+    sortBy !== "date_desc";
+
+  // Category Icon helper
+  const renderCategoryIcon = (categoryName) => {
+    const c = (categoryName || "").toLowerCase();
+    if (c.includes("fuel") || c.includes("gas")) return <Fuel size={14} color="#f59e0b" />;
+    if (c.includes("grocery") || c.includes("groceries") || c.includes("food")) return <ShoppingCart size={14} color="#10b981" />;
+    if (c.includes("dining") || c.includes("cafe") || c.includes("coffee")) return <Utensils size={14} color="#f97316" />;
+    if (c.includes("online") || c.includes("order")) return <Package size={14} color="#06b6d4" />;
+    if (c.includes("transfer")) return <ArrowLeftRight size={14} color="#a855f7" />;
+    if (c.includes("credit card")) return <CreditCard size={14} color="#3b82f6" />;
+    if (c.includes("loan") || c.includes("debt")) return <Building2 size={14} color="#6366f1" />;
+    if (c.includes("insurance")) return <ShieldCheck size={14} color="#14b8a6" />;
+    if (c.includes("telecom") || c.includes("phone")) return <Smartphone size={14} color="#ec4899" />;
+    if (c.includes("atm") || c.includes("cash")) return <Coins size={14} color="#84cc16" />;
+    return <Layers size={14} color="#94a3b8" />;
   };
 
   return (
-    <div style={styles.hubContainer}>
+    <div style={styles.appContainer}>
       {/* =========================================================================
-          1. HEADER & STATEMENT SCOPE SELECTOR
+          1. RYDOO-STYLE APP HEADER & PRIMARY NAVIGATION
           ========================================================================= */}
-      <div style={styles.headerBanner}>
-        <div style={styles.headerLeft}>
-          <div style={styles.headerIconCircle}>
-            <Wallet size={24} color="#10b981" />
+      <div style={styles.appHeader}>
+        <div style={styles.appHeaderTitleArea}>
+          <div style={styles.appIconBadge}>
+            <Receipt size={22} color="#00f0ff" />
           </div>
           <div>
-            <div style={styles.titleRow}>
-              <h1 style={styles.pageTitle}>Financial Ledger & Statement Hub</h1>
-              <span style={styles.liveVerifiedBadge}>
-                <ShieldCheck size={13} color="#10b981" />
-                <span>100% RECONCILED REAL NUMBERS</span>
+            <div style={styles.appTitleRow}>
+              <h1 style={styles.appTitle}>Personal Expenses & Statements</h1>
+              <span style={styles.statusPill}>
+                <span style={styles.statusDot} />
+                LIVE SYNCED RECONCILIATION
               </span>
             </div>
-            <p style={styles.pageSubtitle}>
-              Intelligent bank statement analysis • Multi-card segregation, self-transfers, and category spend by vendor across checking accounts
+            <p style={styles.appSubtitle}>
+              Real bank statement data • Itemized expenses, card segregation, and multi-filter intelligence
             </p>
           </div>
         </div>
 
-        {/* Upload Button */}
-        <button
-          style={styles.uploadBtn}
-          onClick={() => {
-            sound.playClick();
-            setIsUploadModalOpen(true);
-          }}
-          title="Upload or drop bank statement PDFs & CSVs from your Mac"
-        >
-          <Upload size={16} />
-          <span>Upload Bank Statement(s)</span>
-        </button>
-      </div>
-
-      {/* =========================================================================
-          2. STATEMENT CYCLE & SCOPE SWITCHER BAR
-          ========================================================================= */}
-      <div style={styles.scopeCard}>
-        <div style={styles.scopeMetaRow}>
-          <div style={styles.accountIdentity}>
-            <div style={styles.bankBadge}>
-              {activeCycle.isAggregate ? "ALL ACCOUNTS" : "CHASE"}
-            </div>
-            <div>
-              <div style={styles.accountTitleRow}>
-                <strong style={styles.accountTitle}>{activeCycle.accountName}</strong>
-                <span style={styles.holderTag}>
-                  <UserCheck size={12} color="#34d399" />
-                  <span>{activeCycle.accountHolder}</span>
-                </span>
-              </div>
-              <span style={styles.institutionName}>
-                {activeCycle.institution} • {activeCycle.accountNumber} • {activeCycle.fileName}
-              </span>
-            </div>
-          </div>
-
-          <div style={styles.periodBadgeBox}>
-            <span style={styles.periodLabel}>STATEMENT / PAY PERIOD</span>
-            <div style={styles.periodDates}>
-              <Calendar size={15} color="#00f0ff" />
-              <span>{activeCycle.period}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Statement Selector Tabs */}
-        <div style={styles.scopeTabsContainer}>
-          <span style={styles.scopeLabel}>Active Statement View:</span>
-          <div style={styles.scopeTabsScroll}>
-            {STATEMENT_CYCLES.map((cycle) => {
-              const isActive = cycle.id === activeCycleId;
-              return (
-                <button
-                  key={cycle.id}
-                  style={{
-                    ...styles.scopeTabBtn,
-                    ...(isActive ? styles.scopeTabBtnActive : {}),
-                    ...(cycle.isAggregate ? styles.scopeTabAggregate : {}),
-                  }}
-                  onClick={() => {
-                    sound.playClick();
-                    setActiveCycleId(cycle.id);
-                    setSelectedCardFilter(null);
-                    setSelectedCategory(null);
-                    setSelectedVendorFilter(null);
-                  }}
-                >
-                  <span>{cycle.shortTitle}</span>
-                  {cycle.isAggregate && <span style={styles.allTag}>ALL</span>}
-                </button>
-              );
-            })}
-          </div>
+        <div style={styles.appHeaderActions}>
+          <button
+            style={styles.uploadStatementBtn}
+            onClick={() => {
+              sound.playClick();
+              setIsUploadModalOpen(true);
+            }}
+          >
+            <Upload size={15} />
+            <span>Upload Statement</span>
+          </button>
         </div>
       </div>
 
       {/* =========================================================================
-          3. MULTI-NUMBER EXECUTIVE SUMMARY RIBBON (Multiple Numbers Visible at Once)
+          2. COMPACT FINTECH SUMMARY METRICS (Clean Rydoo/Brex KPI ribbon)
           ========================================================================= */}
-      <div style={styles.summaryRibbon}>
-        {/* Total Inflow */}
-        <div style={styles.ribbonCard}>
-          <div style={styles.ribbonTop}>
-            <span style={{ ...styles.ribbonLabel, color: "#34d399" }}>WHAT I EARNED (INFLOW)</span>
-            <TrendingUp size={16} color="#10b981" />
+      <div style={styles.metricsGrid}>
+        {/* Outflow / Total Spent */}
+        <div style={styles.metricCard}>
+          <div style={styles.metricCardTop}>
+            <span style={styles.metricLabel}>TOTAL SPENT (OUTFLOW)</span>
+            <div style={{ ...styles.metricIconWrap, backgroundColor: "rgba(244, 63, 94, 0.12)" }}>
+              <TrendingDown size={15} color="#f43f5e" />
+            </div>
           </div>
-          <div style={{ ...styles.ribbonValue, color: "#34d399" }}>
-            +${fmt(totalEarned)}
-          </div>
-          <span style={styles.ribbonSub}>
-            {allRawTransactions.filter((t) => t.amount > 0).length} deposit(s) / credits
-          </span>
-        </div>
-
-        {/* Total Outflow */}
-        <div style={styles.ribbonCard}>
-          <div style={styles.ribbonTop}>
-            <span style={{ ...styles.ribbonLabel, color: "#f87171" }}>WHAT I SPENT (OUTFLOW)</span>
-            <TrendingDown size={16} color="#f43f5e" />
-          </div>
-          <div style={{ ...styles.ribbonValue, color: "#f87171" }}>
+          <div style={{ ...styles.metricValue, color: "#f87171" }}>
             -${fmt(totalSpent)}
           </div>
-          <span style={styles.ribbonSub}>
-            {allRawTransactions.filter((t) => t.amount < 0).length} debits across all cards
+          <span style={styles.metricSub}>
+            {rawTransactions.filter((t) => t.amount < 0).length} debited transactions
           </span>
         </div>
 
-        {/* Debit Cards Total */}
-        <div style={styles.ribbonCard}>
-          <div style={styles.ribbonTop}>
-            <span style={{ ...styles.ribbonLabel, color: "#38bdf8" }}>DEBIT CARDS SPENT</span>
-            <CreditCard size={16} color="#38bdf8" />
+        {/* Inflow / Total Earned */}
+        <div style={styles.metricCard}>
+          <div style={styles.metricCardTop}>
+            <span style={styles.metricLabel}>TOTAL EARNED (INFLOW)</span>
+            <div style={{ ...styles.metricIconWrap, backgroundColor: "rgba(16, 185, 129, 0.12)" }}>
+              <TrendingUp size={15} color="#10b981" />
+            </div>
           </div>
-          <div style={{ ...styles.ribbonValue, color: "#38bdf8" }}>
-            ${fmt(cardSegregationData.debitCardsTotalSpent)}
+          <div style={{ ...styles.metricValue, color: "#34d399" }}>
+            +${fmt(totalEarned)}
           </div>
-          <span style={styles.ribbonSub}>
-            {cardSegregationData.debitCardsTotalCount} swiped/card txs (Cards 6479, 5351...)
+          <span style={styles.metricSub}>
+            {rawTransactions.filter((t) => t.amount > 0).length} credited deposits
           </span>
         </div>
 
-        {/* Self Transfers Total */}
-        <div style={styles.ribbonCard}>
-          <div style={styles.ribbonTop}>
-            <span style={{ ...styles.ribbonLabel, color: "#c084fc" }}>SELF-TRANSFERS OUT</span>
-            <ArrowLeftRight size={16} color="#a855f7" />
+        {/* Self-Transfers Out */}
+        <div style={styles.metricCard}>
+          <div style={styles.metricCardTop}>
+            <span style={styles.metricLabel}>SELF-TRANSFERS OUT</span>
+            <div style={{ ...styles.metricIconWrap, backgroundColor: "rgba(168, 85, 247, 0.12)" }}>
+              <ArrowLeftRight size={15} color="#c084fc" />
+            </div>
           </div>
-          <div style={{ ...styles.ribbonValue, color: "#c084fc" }}>
-            ${fmt(cardSegregationData.selfTransfersTotalSpent)}
+          <div style={{ ...styles.metricValue, color: "#c084fc" }}>
+            ${fmt(totalTransfersOut)}
           </div>
-          <span style={styles.ribbonSub}>
-            Moved to Chk 4171, 5345, 3920
+          <span style={styles.metricSub}>
+            Transfers to accounts 4171, 5345, 3920
           </span>
         </div>
 
-        {/* Ending Balance / Net */}
-        <div style={styles.ribbonCard}>
-          <div style={styles.ribbonTop}>
-            <span style={{ ...styles.ribbonLabel, color: "#00f0ff" }}>ENDING POSITION</span>
-            <CheckCircle2 size={16} color="#00f0ff" />
+        {/* Ending Balance / Net Position */}
+        <div style={styles.metricCard}>
+          <div style={styles.metricCardTop}>
+            <span style={styles.metricLabel}>ENDING STATEMENT BALANCE</span>
+            <div style={{ ...styles.metricIconWrap, backgroundColor: "rgba(0, 240, 255, 0.12)" }}>
+              <CheckCircle2 size={15} color="#00f0ff" />
+            </div>
           </div>
-          <div style={{ ...styles.ribbonValue, color: "#00f0ff" }}>
+          <div style={{ ...styles.metricValue, color: "#00f0ff" }}>
             ${fmt(endingBalance)}
           </div>
-          <span style={styles.ribbonSub}>
-            Net cashflow: <strong style={{ color: netCashflow >= 0 ? "#34d399" : "#f87171" }}>
+          <span style={styles.metricSub}>
+            Net delta: <strong style={{ color: netCashflow >= 0 ? "#34d399" : "#f87171" }}>
               {netCashflow >= 0 ? "+" : ""}${fmt(netCashflow)}
             </strong>
           </span>
@@ -694,876 +452,544 @@ export default function StatementFinanceHub() {
       </div>
 
       {/* =========================================================================
-          4. MAIN VIEW SELECTOR (Simple List View, Cards & Transfers, Vendor Spend, Weeks)
+          3. UNIFIED RYDOO FILTER TOOLBAR (Dropdowns Only — No Cluttered Wrapped Tiles!)
           ========================================================================= */}
-      <div style={styles.viewModeSelector}>
-        <div style={styles.viewModeButtons}>
-          <button
-            style={{
-              ...styles.viewModeBtn,
-              ...(activeView === "list" ? styles.viewModeBtnActive : {}),
-            }}
-            onClick={() => {
-              sound.playClick();
-              setActiveView("list");
-            }}
-          >
-            <Layers size={16} />
-            <span>📋 Simple List View ({filteredTransactions.length})</span>
-          </button>
+      <div style={styles.toolbarCard}>
+        {/* Top line of toolbar: Search + Dropdown Selectors */}
+        <div style={styles.filterBarControls}>
+          {/* Search Box */}
+          <div style={styles.searchContainer}>
+            <Search size={15} color="#94a3b8" />
+            <input
+              type="text"
+              placeholder="Search merchant, note, card #, or amount..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={styles.searchInput}
+            />
+            {searchQuery && (
+              <button style={styles.clearSearchBtn} onClick={() => setSearchQuery("")}>
+                <X size={12} />
+              </button>
+            )}
+          </div>
 
-          <button
-            style={{
-              ...styles.viewModeBtn,
-              ...(activeView === "cards" ? styles.viewModeBtnActive : {}),
-            }}
-            onClick={() => {
-              sound.playClick();
-              setActiveView("cards");
-            }}
-          >
-            <CreditCard size={16} />
-            <span>💳 Cards & Account Transfers ({cardSegregationData.allGroups.length} channels)</span>
-          </button>
+          {/* DROPDOWN 1: Statement & Pay Period */}
+          <div style={styles.dropdownWrap}>
+            <label style={styles.dropdownLabel}>
+              <Calendar size={11} color="#00f0ff" />
+              <span>Statement & Period:</span>
+            </label>
+            <div style={styles.selectBox}>
+              <select
+                value={selectedStatementId}
+                onChange={(e) => {
+                  sound.playClick();
+                  setSelectedStatementId(e.target.value);
+                  setSelectedCardFilter("all");
+                  setSelectedCategoryFilter("all");
+                }}
+                style={styles.nativeSelect}
+              >
+                {STATEMENT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.periodLabel}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} color="#94a3b8" style={styles.selectArrow} />
+            </div>
+          </div>
 
-          <button
-            style={{
-              ...styles.viewModeBtn,
-              ...(activeView === "vendors" ? styles.viewModeBtnActive : {}),
-            }}
-            onClick={() => {
-              sound.playClick();
-              setActiveView("vendors");
-            }}
-          >
-            <PieChart size={16} />
-            <span>🏷️ Vendor & Category Spend ({vendorSpendData.vendors.length} vendors)</span>
-          </button>
+          {/* DROPDOWN 2: Card / Sub-Account Filter */}
+          <div style={styles.dropdownWrap}>
+            <label style={styles.dropdownLabel}>
+              <CreditCard size={11} color="#38bdf8" />
+              <span>Card / Channel:</span>
+            </label>
+            <div style={styles.selectBox}>
+              <select
+                value={selectedCardFilter}
+                onChange={(e) => {
+                  sound.playClick();
+                  setSelectedCardFilter(e.target.value);
+                }}
+                style={styles.nativeSelect}
+              >
+                <option value="all">All Cards & Sub-Accounts ({rawTransactions.length})</option>
+                {availableCards.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label} ({c.count})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} color="#94a3b8" style={styles.selectArrow} />
+            </div>
+          </div>
 
-          <button
-            style={{
-              ...styles.viewModeBtn,
-              ...(activeView === "weeks" ? styles.viewModeBtnActive : {}),
-            }}
-            onClick={() => {
-              sound.playClick();
-              setActiveView("weeks");
-            }}
-          >
-            <Calendar size={16} />
-            <span>📅 Week-Wise & Pay-Cycle ({weekBuckets.length} weeks)</span>
-          </button>
+          {/* DROPDOWN 3: Category Filter */}
+          <div style={styles.dropdownWrap}>
+            <label style={styles.dropdownLabel}>
+              <Filter size={11} color="#10b981" />
+              <span>Category:</span>
+            </label>
+            <div style={styles.selectBox}>
+              <select
+                value={selectedCategoryFilter}
+                onChange={(e) => {
+                  sound.playClick();
+                  setSelectedCategoryFilter(e.target.value);
+                }}
+                style={styles.nativeSelect}
+              >
+                <option value="all">All Expense Categories</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} color="#94a3b8" style={styles.selectArrow} />
+            </div>
+          </div>
+
+          {/* DROPDOWN 4: Transaction Flow (Debit / Credit / Transfers) */}
+          <div style={styles.dropdownWrap}>
+            <label style={styles.dropdownLabel}>
+              <ArrowUpDown size={11} color="#c084fc" />
+              <span>Flow Type:</span>
+            </label>
+            <div style={styles.selectBox}>
+              <select
+                value={selectedTypeFilter}
+                onChange={(e) => {
+                  sound.playClick();
+                  setSelectedTypeFilter(e.target.value);
+                }}
+                style={styles.nativeSelect}
+              >
+                <option value="all">All Transactions ({rawTransactions.length})</option>
+                <option value="expenses">Outflows / Debits Only</option>
+                <option value="income">Inflows / Credits Only</option>
+                <option value="transfers">Self-Transfers Only</option>
+              </select>
+              <ChevronDown size={14} color="#94a3b8" style={styles.selectArrow} />
+            </div>
+          </div>
+
+          {/* DROPDOWN 5: Sort By */}
+          <div style={styles.dropdownWrap}>
+            <label style={styles.dropdownLabel}>
+              <SlidersHorizontal size={11} color="#94a3b8" />
+              <span>Sort By:</span>
+            </label>
+            <div style={styles.selectBox}>
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  sound.playClick();
+                  setSortBy(e.target.value);
+                }}
+                style={styles.nativeSelect}
+              >
+                <option value="date_desc">Date: Newest First</option>
+                <option value="date_asc">Date: Oldest First</option>
+                <option value="amount_desc">Amount: Highest First</option>
+                <option value="amount_asc">Amount: Lowest First</option>
+              </select>
+              <ChevronDown size={14} color="#94a3b8" style={styles.selectArrow} />
+            </div>
+          </div>
         </div>
 
-        {/* Active Filters Clear Button if any filter active */}
-        {(selectedCardFilter || selectedCategory || selectedVendorFilter || searchQuery || typeFilter !== "all") && (
-          <button style={styles.clearFiltersBtn} onClick={resetFilters}>
-            <X size={14} />
-            <span>Reset Active Filters</span>
-          </button>
-        )}
+        {/* Bottom bar of toolbar: Active scope feedback + Reset + View Tabs */}
+        <div style={styles.toolbarBottomRow}>
+          <div style={styles.activeScopeInfo}>
+            <span style={styles.scopeMetaText}>
+              Viewing: <strong>{activeStatement.account}</strong> • {filteredTransactions.length} transaction(s) found
+            </span>
+            {hasActiveFilters && (
+              <button style={styles.resetFiltersBtn} onClick={resetFilters}>
+                <X size={12} />
+                <span>Reset Filters</span>
+              </button>
+            )}
+          </div>
+
+          {/* Segmented View Tabs */}
+          <div style={styles.viewSegmentedControl}>
+            <button
+              style={{
+                ...styles.segmentedBtn,
+                ...(activeTab === "expenses" ? styles.segmentedBtnActive : {}),
+              }}
+              onClick={() => {
+                sound.playClick();
+                setActiveTab("expenses");
+              }}
+            >
+              <Receipt size={13} />
+              <span>Expense Ledger ({filteredTransactions.length})</span>
+            </button>
+
+            <button
+              style={{
+                ...styles.segmentedBtn,
+                ...(activeTab === "cards" ? styles.segmentedBtnActive : {}),
+              }}
+              onClick={() => {
+                sound.playClick();
+                setActiveTab("cards");
+              }}
+            >
+              <CreditCard size={13} />
+              <span>Cards & Transfers ({cardSummary.length})</span>
+            </button>
+
+            <button
+              style={{
+                ...styles.segmentedBtn,
+                ...(activeTab === "analytics" ? styles.segmentedBtnActive : {}),
+              }}
+              onClick={() => {
+                sound.playClick();
+                setActiveTab("analytics");
+              }}
+            >
+              <PieChart size={13} />
+              <span>Vendor Spend ({vendorSummary.length})</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* =========================================================================
-          VIEW 1: SIMPLE LIST VIEW (Easy to Understand & See Multiple Numbers at Once)
+          4. TAB 1: LIVE RYDOO-STYLE EXPENSE LEDGER (Simple, Crisp, Scan Multiple Numbers)
           ========================================================================= */}
-      {activeView === "list" && (
-        <div style={styles.sectionContainer}>
-          {/* Quick Filter Bar */}
-          <div style={styles.filterStrip}>
-            {/* Search Input */}
-            <div style={styles.searchBox}>
-              <Search size={15} color="#94a3b8" />
-              <input
-                type="text"
-                placeholder="Search vendor (Shell, Amazon), category, card # or amount..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={styles.searchInput}
-              />
-              {searchQuery && (
-                <button style={styles.clearSearchBtn} onClick={() => setSearchQuery("")}>
-                  <X size={12} />
-                </button>
-              )}
-            </div>
+      {activeTab === "expenses" && (
+        <div style={styles.ledgerCard}>
+          <div style={styles.ledgerHeader}>
+            <div style={styles.colDate}>DATE</div>
+            <div style={styles.colMerchant}>MERCHANT / DETAILS</div>
+            <div style={styles.colCategory}>CATEGORY</div>
+            <div style={styles.colCard}>ACCOUNT / CARD</div>
+            <div style={styles.colAmount}>AMOUNT</div>
+            <div style={styles.colBalance}>BALANCE</div>
+            <div style={styles.colAction}></div>
+          </div>
 
-            {/* Type Filters: All, Debits, Credits */}
-            <div style={styles.typeFilterGroup}>
-              <button
-                style={{
-                  ...styles.typeFilterPill,
-                  ...(typeFilter === "all" ? styles.typeFilterPillActive : {}),
-                }}
-                onClick={() => {
-                  sound.playClick();
-                  setTypeFilter("all");
-                }}
-              >
-                All ({allRawTransactions.length})
-              </button>
-              <button
-                style={{
-                  ...styles.typeFilterPill,
-                  ...(typeFilter === "expenses" ? styles.typeFilterPillActive : {}),
-                }}
-                onClick={() => {
-                  sound.playClick();
-                  setTypeFilter("expenses");
-                }}
-              >
-                Debits / Spent ({allRawTransactions.filter((t) => t.amount < 0).length})
-              </button>
-              <button
-                style={{
-                  ...styles.typeFilterPill,
-                  ...(typeFilter === "income" ? styles.typeFilterPillActive : {}),
-                }}
-                onClick={() => {
-                  sound.playClick();
-                  setTypeFilter("income");
-                }}
-              >
-                Credits / Earned ({allRawTransactions.filter((t) => t.amount > 0).length})
+          {filteredTransactions.length === 0 ? (
+            <div style={styles.emptyStateBox}>
+              <Receipt size={40} color="#475569" />
+              <p style={styles.emptyTitle}>No matching transactions found</p>
+              <p style={styles.emptyDesc}>Try adjusting your search terms or filter dropdown selections.</p>
+              <button style={styles.emptyResetBtn} onClick={resetFilters}>
+                Clear All Filters
               </button>
             </div>
-          </div>
+          ) : (
+            <div style={styles.ledgerList}>
+              {filteredTransactions.map((tx) => {
+                const isExpense = tx.amount < 0;
+                return (
+                  <div
+                    key={tx.id}
+                    style={styles.ledgerRow}
+                    onClick={() => {
+                      sound.playClick();
+                      setActiveTxDetail(tx);
+                    }}
+                  >
+                    {/* Date */}
+                    <div style={styles.colDate}>
+                      <span style={styles.dateDay}>{formatShortDate(tx.date)}</span>
+                      <span style={styles.dateYear}>{tx.date.slice(0, 4)}</span>
+                    </div>
 
-          {/* Category Filter Pills (Gas Station, Groceries, Dining, Online Orders, Transfers...) */}
-          <div style={styles.quickCategoryRow}>
-            <span style={styles.filterRowLabel}>Filter by Category:</span>
-            <button
-              style={{
-                ...styles.categoryFilterChip,
-                ...(!selectedCategory ? styles.categoryFilterChipActive : {}),
-              }}
-              onClick={() => {
-                sound.playClick();
-                setSelectedCategory(null);
-              }}
-            >
-              All Categories
-            </button>
-            {vendorSpendData.categories.map((cat) => {
-              const isSelected = selectedCategory === cat.category;
-              return (
-                <button
-                  key={cat.category}
-                  style={{
-                    ...styles.categoryFilterChip,
-                    ...(isSelected ? styles.categoryFilterChipActive : {}),
-                  }}
-                  onClick={() => {
-                    sound.playClick();
-                    setSelectedCategory(isSelected ? null : cat.category);
-                  }}
-                >
-                  {renderCategoryIcon(cat.category, 13)}
-                  <span>{cat.category}</span>
-                  <span style={styles.catChipAmt}>(${fmt(cat.totalSpent)})</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Card Filter Chips (Card 6479, Card 5351, Chk 4171, Chk 5345, Chk 3920...) */}
-          <div style={styles.quickCategoryRow}>
-            <span style={styles.filterRowLabel}>Filter by Card / Account:</span>
-            <button
-              style={{
-                ...styles.cardFilterChip,
-                ...(!selectedCardFilter ? styles.cardFilterChipActive : {}),
-              }}
-              onClick={() => {
-                sound.playClick();
-                setSelectedCardFilter(null);
-              }}
-            >
-              All Cards & Accounts
-            </button>
-            {cardSegregationData.allGroups.map((g) => {
-              const isSelected = selectedCardFilter === g.key;
-              return (
-                <button
-                  key={g.key}
-                  style={{
-                    ...styles.cardFilterChip,
-                    ...(isSelected ? styles.cardFilterChipActive : {}),
-                  }}
-                  onClick={() => {
-                    sound.playClick();
-                    setSelectedCardFilter(isSelected ? null : g.key);
-                  }}
-                >
-                  <CreditCard size={12} color={g.isCard ? "#38bdf8" : "#c084fc"} />
-                  <span>{g.shortLabel}</span>
-                  <span style={styles.catChipAmt}>({g.count})</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Clean Tabular List View */}
-          <div style={styles.tableCard}>
-            <div style={styles.tableHeader}>
-              <div style={styles.colDate}>DATE</div>
-              <div style={styles.colVendor}>VENDOR / TRANSACTION</div>
-              <div style={styles.colCard}>CARD / SOURCE</div>
-              <div style={styles.colCategory}>CATEGORY</div>
-              <div style={styles.colAmount}>AMOUNT</div>
-              <div style={styles.colBalance}>RUNNING BAL</div>
-            </div>
-
-            {filteredTransactions.length === 0 ? (
-              <div style={styles.emptyState}>
-                <Layers size={36} color="#64748b" />
-                <p style={styles.emptyText}>No statement transactions match the active filter criteria.</p>
-                <button style={styles.emptyResetBtn} onClick={resetFilters}>
-                  Clear all filters
-                </button>
-              </div>
-            ) : (
-              <div style={styles.tableBody}>
-                {filteredTransactions.map((tx) => {
-                  const isExpense = tx.amount < 0;
-                  return (
-                    <div key={tx.id} style={styles.tableRow}>
-                      {/* Date */}
-                      <div style={styles.colDate}>
-                        <span style={styles.dateText}>{formatShortDate(tx.date)}</span>
-                        <span style={styles.yearSubText}>{tx.date.slice(0, 4)}</span>
+                    {/* Merchant & Sub-details */}
+                    <div style={styles.colMerchant}>
+                      <div style={styles.merchantAvatarBox}>
+                        {renderCategoryIcon(tx.vendorCategory)}
                       </div>
-
-                      {/* Vendor / Description */}
-                      <div style={styles.colVendor}>
-                        <div style={styles.vendorNameRow}>
-                          <strong style={styles.vendorNameText}>{tx.vendorName || tx.merchant}</strong>
-                        </div>
-                        <span style={styles.rawDescSub}>{tx.rawMerchant || tx.merchant}</span>
-                      </div>
-
-                      {/* Card / Channel */}
-                      <div style={styles.colCard}>
-                        <span
-                          style={{
-                            ...styles.cardBadge,
-                            borderColor: tx.isCard ? "rgba(56, 189, 248, 0.4)" : "rgba(192, 132, 252, 0.4)",
-                            backgroundColor: tx.isCard ? "rgba(56, 189, 248, 0.08)" : "rgba(192, 132, 252, 0.08)",
-                            color: tx.isCard ? "#38bdf8" : "#c084fc",
-                          }}
-                        >
-                          <CreditCard size={11} />
-                          <span>{tx.cardShort || tx.cardChannel || "Checking"}</span>
-                        </span>
-                      </div>
-
-                      {/* Category */}
-                      <div style={styles.colCategory}>
-                        <span style={styles.categoryBadge}>
-                          {renderCategoryIcon(tx.vendorCategory, 12)}
-                          <span>{tx.vendorCategory || tx.category}</span>
-                        </span>
-                      </div>
-
-                      {/* Amount */}
-                      <div style={styles.colAmount}>
-                        <strong
-                          style={{
-                            ...styles.amountText,
-                            color: isExpense ? "#f87171" : "#34d399",
-                          }}
-                        >
-                          {isExpense ? "-" : "+"}${fmt(Math.abs(tx.amount))}
+                      <div style={styles.merchantInfo}>
+                        <strong style={styles.merchantTitle}>
+                          {tx.vendorName || tx.merchant}
                         </strong>
-                      </div>
-
-                      {/* Running Balance */}
-                      <div style={styles.colBalance}>
-                        {typeof tx.runningBalance === "number" ? (
-                          <span style={styles.runningBalText}>${fmt(tx.runningBalance)}</span>
-                        ) : (
-                          <span style={styles.runningBalDash}>—</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Multi-Number Footer Row */}
-            <div style={styles.tableFooter}>
-              <div style={styles.footerLeft}>
-                <span>Showing <strong>{filteredTransactions.length}</strong> of {allRawTransactions.length} statement entries</span>
-              </div>
-              <div style={styles.footerNumbers}>
-                <div style={styles.footerStat}>
-                  <span style={styles.footerStatLabel}>FILTERED CREDITS:</span>
-                  <strong style={{ color: "#34d399" }}>
-                    +${fmt(filteredTransactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0))}
-                  </strong>
-                </div>
-                <div style={styles.footerStat}>
-                  <span style={styles.footerStatLabel}>FILTERED DEBITS:</span>
-                  <strong style={{ color: "#f87171" }}>
-                    -${fmt(filteredTransactions.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0))}
-                  </strong>
-                </div>
-                <div style={styles.footerStat}>
-                  <span style={styles.footerStatLabel}>NET DELTA:</span>
-                  <strong style={{ color: "#00f0ff" }}>
-                    ${fmt(filteredTransactions.reduce((s, t) => s + t.amount, 0))}
-                  </strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 2: CARDS & BANK ACCOUNT TRANSFERS SEGREGATION
-          (Multiple cards under checking + self-transfers ending in digits + GRAND TOTAL OF ALL CARDS)
-          ========================================================================= */}
-      {activeView === "cards" && (
-        <div style={styles.sectionContainer}>
-          {/* Grand Total Summary Card Across ALL Cards */}
-          <div style={styles.grandTotalCard}>
-            <div style={styles.grandTotalTop}>
-              <div style={styles.grandTotalIconBox}>
-                <CreditCard size={22} color="#00f0ff" />
-              </div>
-              <div>
-                <h3 style={styles.grandTotalTitle}>Total of All Cards & Sub-Accounts Combined</h3>
-                <p style={styles.grandTotalSub}>
-                  Checking account (•••-1257) with multiple debit cards, self-transfers to accounts (4171, 5345, 3920), and credit payments
-                </p>
-              </div>
-            </div>
-
-            <div style={styles.grandTotalMetrics}>
-              <div style={styles.gtMetricBox}>
-                <span style={styles.gtLabel}>TOTAL CARD DEBITS</span>
-                <strong style={{ ...styles.gtValue, color: "#38bdf8" }}>
-                  ${fmt(cardSegregationData.debitCardsTotalSpent)}
-                </strong>
-                <span style={styles.gtSub}>{cardSegregationData.debitCardsTotalCount} debit card purchases</span>
-              </div>
-
-              <div style={styles.gtMetricBox}>
-                <span style={styles.gtLabel}>TOTAL TRANSFERS OUT</span>
-                <strong style={{ ...styles.gtValue, color: "#c084fc" }}>
-                  ${fmt(cardSegregationData.selfTransfersTotalSpent)}
-                </strong>
-                <span style={styles.gtSub}>{cardSegregationData.selfTransfersTotalCount} self-transfers</span>
-              </div>
-
-              <div style={styles.gtMetricBox}>
-                <span style={styles.gtLabel}>TOTAL TRANSFERS IN</span>
-                <strong style={{ ...styles.gtValue, color: "#34d399" }}>
-                  +${fmt(cardSegregationData.selfTransfersTotalReceived)}
-                </strong>
-                <span style={styles.gtSub}>Received into checking</span>
-              </div>
-
-              <div style={styles.gtMetricBox}>
-                <span style={styles.gtLabel}>GRAND TOTAL OUTFLOW</span>
-                <strong style={{ ...styles.gtValue, color: "#f87171" }}>
-                  -${fmt(cardSegregationData.allCardsTotalSpent)}
-                </strong>
-                <span style={styles.gtSub}>All channels combined</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Section: Debit Cards under this checking account */}
-          <div style={styles.subSectionHeader}>
-            <div style={styles.subSectionTitleRow}>
-              <CreditCard size={18} color="#38bdf8" />
-              <h4 style={styles.subSectionTitle}>Debit Cards Linked to Checking Account</h4>
-              <span style={styles.sectionBadge}>
-                {cardSegregationData.debitCards.length} Card(s) Identified
-              </span>
-            </div>
-            <span style={styles.subSectionSub}>
-              Transactions routed through individual card numbers (Card 6479, Card 5351)
-            </span>
-          </div>
-
-          <div style={styles.channelGrid}>
-            {cardSegregationData.debitCards.map((g) => {
-              const isExpanded = !!expandedCards[g.key];
-              return (
-                <div key={g.key} style={styles.channelCard}>
-                  <div style={styles.channelHeader} onClick={() => toggleCard(g.key)}>
-                    <div style={styles.channelIdentity}>
-                      <div style={styles.cardIconBox}>
-                        <CreditCard size={18} color="#38bdf8" />
-                      </div>
-                      <div>
-                        <strong style={styles.channelName}>{g.label}</strong>
-                        <span style={styles.channelCount}>{g.count} transactions recorded</span>
+                        <span style={styles.rawDescText}>{tx.rawMerchant || tx.merchant}</span>
                       </div>
                     </div>
 
-                    <div style={styles.channelRight}>
-                      <div style={styles.channelAmountBox}>
-                        <span style={styles.channelAmtLabel}>SPENT ON CARD:</span>
-                        <strong style={{ ...styles.channelAmount, color: "#38bdf8" }}>
-                          -${fmt(g.totalSpent)}
-                        </strong>
-                      </div>
-                      <button style={styles.accordionToggleBtn}>
-                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Accordion content: Itemized transactions for this card */}
-                  {isExpanded && (
-                    <div style={styles.channelDrawer}>
-                      <div style={styles.drawerHeader}>
-                        <span>Itemized Transactions for {g.shortLabel}</span>
-                        <button
-                          style={styles.filterToThisBtn}
-                          onClick={() => {
-                            sound.playClick();
-                            setSelectedCardFilter(g.key);
-                            setActiveView("list");
-                          }}
-                        >
-                          View in Simple List <ArrowRight size={12} />
-                        </button>
-                      </div>
-                      <div style={styles.drawerList}>
-                        {g.transactions.map((tx) => (
-                          <div key={tx.id} style={styles.drawerRow}>
-                            <span style={styles.drawerDate}>{formatShortDate(tx.date)}</span>
-                            <span style={styles.drawerDesc}>{tx.vendorName || tx.merchant}</span>
-                            <span style={styles.drawerCat}>{tx.vendorCategory}</span>
-                            <strong style={{ color: tx.amount < 0 ? "#f87171" : "#34d399" }}>
-                              {tx.amount < 0 ? "-" : "+"}${fmt(Math.abs(tx.amount))}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Section: Bank Account Transfers / Self Transfers */}
-          <div style={{ ...styles.subSectionHeader, marginTop: 32 }}>
-            <div style={styles.subSectionTitleRow}>
-              <ArrowLeftRight size={18} color="#c084fc" />
-              <h4 style={styles.subSectionTitle}>Bank Account Transfers & Self-Transfers</h4>
-              <span style={{ ...styles.sectionBadge, borderColor: "#c084fc", color: "#c084fc" }}>
-                {cardSegregationData.selfTransfers.length} Transfer Accounts
-              </span>
-            </div>
-            <span style={styles.subSectionSub}>
-              Self transfers segregated by destination/origin accounts (Chk ...4171, Chk ...5345, Chk ...3920)
-            </span>
-          </div>
-
-          <div style={styles.channelGrid}>
-            {cardSegregationData.selfTransfers.map((g) => {
-              const isExpanded = !!expandedCards[g.key];
-              const netTransfer = g.totalReceived - g.totalSpent;
-              return (
-                <div key={g.key} style={styles.channelCard}>
-                  <div style={styles.channelHeader} onClick={() => toggleCard(g.key)}>
-                    <div style={styles.channelIdentity}>
-                      <div style={{ ...styles.cardIconBox, backgroundColor: "rgba(192, 132, 252, 0.15)" }}>
-                        <ArrowLeftRight size={18} color="#c084fc" />
-                      </div>
-                      <div>
-                        <strong style={styles.channelName}>{g.label}</strong>
-                        <span style={styles.channelCount}>
-                          {g.count} transfers (Out: ${fmt(g.totalSpent)} | In: ${fmt(g.totalReceived)})
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={styles.channelRight}>
-                      <div style={styles.channelAmountBox}>
-                        <span style={styles.channelAmtLabel}>NET TRANSFERRED:</span>
-                        <strong
-                          style={{
-                            ...styles.channelAmount,
-                            color: netTransfer >= 0 ? "#34d399" : "#f87171",
-                          }}
-                        >
-                          {netTransfer >= 0 ? "+" : "-"}${fmt(Math.abs(netTransfer))}
-                        </strong>
-                      </div>
-                      <button style={styles.accordionToggleBtn}>
-                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Accordion content */}
-                  {isExpanded && (
-                    <div style={styles.channelDrawer}>
-                      <div style={styles.drawerHeader}>
-                        <span>Transfer History for {g.shortLabel}</span>
-                        <button
-                          style={styles.filterToThisBtn}
-                          onClick={() => {
-                            sound.playClick();
-                            setSelectedCardFilter(g.key);
-                            setActiveView("list");
-                          }}
-                        >
-                          View in Simple List <ArrowRight size={12} />
-                        </button>
-                      </div>
-                      <div style={styles.drawerList}>
-                        {g.transactions.map((tx) => (
-                          <div key={tx.id} style={styles.drawerRow}>
-                            <span style={styles.drawerDate}>{formatShortDate(tx.date)}</span>
-                            <span style={styles.drawerDesc}>{tx.merchant}</span>
-                            <span style={styles.drawerCat}>{tx.amount < 0 ? "Transfer Out" : "Transfer In"}</span>
-                            <strong style={{ color: tx.amount < 0 ? "#f87171" : "#34d399" }}>
-                              {tx.amount < 0 ? "-" : "+"}${fmt(Math.abs(tx.amount))}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Section: Direct Account ACH & Credit Card Paydown */}
-          <div style={{ ...styles.subSectionHeader, marginTop: 32 }}>
-            <div style={styles.subSectionTitleRow}>
-              <Building2 size={18} color="#64748b" />
-              <h4 style={styles.subSectionTitle}>Direct Account ACH, Credit Paydown & Payroll</h4>
-              <span style={{ ...styles.sectionBadge, borderColor: "#64748b", color: "#94a3b8" }}>
-                Checking •••-1257 Direct Channel
-              </span>
-            </div>
-            <span style={styles.subSectionSub}>
-              Direct debit ACH for loans (OneMain), insurance (State Farm), Capital One credit paydown, and payroll
-            </span>
-          </div>
-
-          <div style={styles.channelGrid}>
-            {[...cardSegregationData.creditCards, ...cardSegregationData.directAch].map((g) => {
-              const isExpanded = !!expandedCards[g.key];
-              return (
-                <div key={g.key} style={styles.channelCard}>
-                  <div style={styles.channelHeader} onClick={() => toggleCard(g.key)}>
-                    <div style={styles.channelIdentity}>
-                      <div style={{ ...styles.cardIconBox, backgroundColor: "rgba(100, 116, 139, 0.15)" }}>
-                        <Building2 size={18} color="#94a3b8" />
-                      </div>
-                      <div>
-                        <strong style={styles.channelName}>{g.label}</strong>
-                        <span style={styles.channelCount}>{g.count} transactions recorded</span>
-                      </div>
-                    </div>
-
-                    <div style={styles.channelRight}>
-                      <div style={styles.channelAmountBox}>
-                        <span style={styles.channelAmtLabel}>OUTFLOW / PAYMENTS:</span>
-                        <strong style={{ ...styles.channelAmount, color: "#f87171" }}>
-                          -${fmt(g.totalSpent)}
-                        </strong>
-                      </div>
-                      <button style={styles.accordionToggleBtn}>
-                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {isExpanded && (
-                    <div style={styles.channelDrawer}>
-                      <div style={styles.drawerHeader}>
-                        <span>Transactions for {g.shortLabel}</span>
-                        <button
-                          style={styles.filterToThisBtn}
-                          onClick={() => {
-                            sound.playClick();
-                            setSelectedCardFilter(g.key);
-                            setActiveView("list");
-                          }}
-                        >
-                          View in Simple List <ArrowRight size={12} />
-                        </button>
-                      </div>
-                      <div style={styles.drawerList}>
-                        {g.transactions.map((tx) => (
-                          <div key={tx.id} style={styles.drawerRow}>
-                            <span style={styles.drawerDate}>{formatShortDate(tx.date)}</span>
-                            <span style={styles.drawerDesc}>{tx.vendorName || tx.merchant}</span>
-                            <span style={styles.drawerCat}>{tx.vendorCategory}</span>
-                            <strong style={{ color: tx.amount < 0 ? "#f87171" : "#34d399" }}>
-                              {tx.amount < 0 ? "-" : "+"}${fmt(Math.abs(tx.amount))}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 3: VENDOR & CATEGORY SPEND ROLLUP
-          (Spend as per vendor category: Fuel, Food, Gas Station, Groceries, Online Orders, etc. as per Vendor Name)
-          ========================================================================= */}
-      {activeView === "vendors" && (
-        <div style={styles.sectionContainer}>
-          {/* Category Rollup Cards Grid */}
-          <div style={styles.categoryRollupGrid}>
-            {vendorSpendData.categories.map((cat) => {
-              const isSelected = selectedCategory === cat.category;
-              return (
-                <div
-                  key={cat.category}
-                  style={{
-                    ...styles.catSummaryCard,
-                    ...(isSelected ? styles.catSummaryCardActive : {}),
-                  }}
-                  onClick={() => {
-                    sound.playClick();
-                    setSelectedCategory(isSelected ? null : cat.category);
-                  }}
-                >
-                  <div style={styles.catSummaryTop}>
-                    <div style={styles.catIconAndTitle}>
-                      {renderCategoryIcon(cat.category, 16)}
-                      <strong style={styles.catSummaryTitle}>{cat.category}</strong>
-                    </div>
-                    <span style={styles.catSharePill}>{cat.percentage}%</span>
-                  </div>
-
-                  <div style={styles.catSummaryAmtRow}>
-                    <strong style={styles.catSummaryAmt}>-${fmt(cat.totalSpent)}</strong>
-                    <span style={styles.catSummarySub}>{cat.count} txs • {cat.vendorCount} vendor(s)</span>
-                  </div>
-
-                  {/* Mini progress bar */}
-                  <div style={styles.catBarTrack}>
-                    <div
-                      style={{
-                        ...styles.catBarFill,
-                        width: `${Math.min(100, Math.max(5, parseFloat(cat.percentage)))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Itemized Vendor List (Ranked by spend descending) */}
-          <div style={styles.vendorTableCard}>
-            <div style={styles.vendorTableHeader}>
-              <div style={styles.vendorTitleRow}>
-                <PieChart size={18} color="#00f0ff" />
-                <h3 style={styles.vendorTableTitle}>
-                  Spend as Per Vendor Name {selectedCategory ? `(${selectedCategory})` : "Across All Statements"}
-                </h3>
-              </div>
-              <span style={styles.vendorTableCount}>
-                Showing {vendorSpendData.vendors.filter((v) => !selectedCategory || v.category === selectedCategory).length} distinct vendors
-              </span>
-            </div>
-
-            <div style={styles.vendorListBody}>
-              {vendorSpendData.vendors
-                .filter((v) => !selectedCategory || v.category === selectedCategory)
-                .map((v, idx) => {
-                  const isExpanded = !!expandedVendors[v.vendor];
-                  return (
-                    <div key={v.vendor} style={styles.vendorRow}>
-                      <div style={styles.vendorRowMain} onClick={() => toggleVendor(v.vendor)}>
-                        <div style={styles.vendorColRank}>#{idx + 1}</div>
-
-                        <div style={styles.vendorColInfo}>
-                          <div style={styles.vendorNameLine}>
-                            <strong style={styles.vendorName}>{v.vendor}</strong>
-                            <span style={styles.vendorCatBadge}>
-                              {renderCategoryIcon(v.category, 12)}
-                              <span>{v.category}</span>
-                            </span>
-                          </div>
-                          <span style={styles.vendorCardSub}>
-                            Channel: {v.cardUsed} {v.cardLast4 ? `(•••• ${v.cardLast4})` : ""}
-                          </span>
-                        </div>
-
-                        <div style={styles.vendorColStats}>
-                          <div style={styles.vendorStatBlock}>
-                            <span style={styles.vendorStatLabel}>TOTAL SPENT:</span>
-                            <strong style={styles.vendorStatAmount}>-${fmt(v.totalSpent)}</strong>
-                          </div>
-
-                          <div style={styles.vendorStatBlock}>
-                            <span style={styles.vendorStatLabel}>COUNT / AVG:</span>
-                            <span style={styles.vendorStatSub}>
-                              {v.count} txs (avg ${fmt(v.avgAmount)})
-                            </span>
-                          </div>
-
-                          <div style={styles.vendorStatBlock}>
-                            <span style={styles.vendorStatLabel}>SHARE:</span>
-                            <span style={styles.vendorStatShare}>{v.percentage}%</span>
-                          </div>
-
-                          <button style={styles.vendorExpandBtn}>
-                            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Expandable itemized history for this specific vendor */}
-                      {isExpanded && (
-                        <div style={styles.vendorDrawer}>
-                          <div style={styles.vendorDrawerHeader}>
-                            <span>All transactions for <strong>{v.vendor}</strong></span>
-                            <button
-                              style={styles.filterToThisBtn}
-                              onClick={() => {
-                                sound.playClick();
-                                setSelectedVendorFilter(v.vendor);
-                                setActiveView("list");
-                              }}
-                            >
-                              Filter Simple List to this Vendor <ArrowRight size={12} />
-                            </button>
-                          </div>
-                          <div style={styles.vendorDrawerList}>
-                            {v.transactions.map((tx) => (
-                              <div key={tx.id} style={styles.drawerRow}>
-                                <span style={styles.drawerDate}>{formatShortDate(tx.date)}</span>
-                                <span style={styles.drawerDesc}>{tx.merchant}</span>
-                                <span style={styles.drawerCat}>{tx.cardChannel}</span>
-                                <strong style={{ color: "#f87171" }}>
-                                  -${fmt(Math.abs(tx.amount))}
-                                </strong>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 4: WEEK-WISE & PAY-CYCLE VIEW (Preserved from prior step)
-          ========================================================================= */}
-      {activeView === "weeks" && (
-        <div style={styles.sectionContainer}>
-          <div style={styles.weekAccordionsContainer}>
-            {weekBuckets.map((bucket, bIdx) => {
-              const isExpanded = expandedWeeks[bIdx];
-              return (
-                <div key={bucket.weekIndex} style={styles.weekCard}>
-                  <div style={styles.weekHeader} onClick={() => toggleWeek(bIdx)}>
-                    <div style={styles.weekHeaderLeft}>
-                      <div style={styles.weekBadge}>
-                        <Calendar size={13} color="#00f0ff" />
-                        <span>{bucket.label}</span>
-                      </div>
-                      <span style={styles.weekDatesText}>{bucket.rangeLabel}</span>
-                      <span style={styles.weekTxCountBadge}>
-                        {bucket.transactions.length} transaction{bucket.transactions.length !== 1 ? "s" : ""}
+                    {/* Category Pill */}
+                    <div style={styles.colCategory}>
+                      <span style={styles.categoryPill}>
+                        {tx.vendorCategory || tx.category || "General"}
                       </span>
                     </div>
 
-                    <div style={styles.weekHeaderRight}>
-                      {bucket.inflow > 0 && (
-                        <div style={styles.weekStatInflow}>
-                          <span style={styles.weekStatMiniLabel}>Inflow:</span>
-                          <strong>+${fmt(bucket.inflow)}</strong>
-                        </div>
+                    {/* Card / Channel Tag */}
+                    <div style={styles.colCard}>
+                      <span
+                        style={{
+                          ...styles.channelTag,
+                          borderColor: tx.isCard ? "rgba(56, 189, 248, 0.4)" : "rgba(192, 132, 252, 0.4)",
+                          backgroundColor: tx.isCard ? "rgba(56, 189, 248, 0.08)" : "rgba(192, 132, 252, 0.08)",
+                          color: tx.isCard ? "#38bdf8" : "#c084fc",
+                        }}
+                      >
+                        <CreditCard size={11} />
+                        <span>{tx.cardShort || tx.cardChannel || "Checking"}</span>
+                      </span>
+                    </div>
+
+                    {/* Amount */}
+                    <div style={styles.colAmount}>
+                      <strong
+                        style={{
+                          ...styles.amountText,
+                          color: isExpense ? "#f87171" : "#34d399",
+                        }}
+                      >
+                        {isExpense ? "-" : "+"}${fmt(Math.abs(tx.amount))}
+                      </strong>
+                    </div>
+
+                    {/* Running Balance */}
+                    <div style={styles.colBalance}>
+                      {typeof tx.runningBalance === "number" ? (
+                        <span style={styles.runningBalVal}>${fmt(tx.runningBalance)}</span>
+                      ) : (
+                        <span style={styles.runningBalDash}>—</span>
                       )}
-                      <div style={styles.weekStatOutflow}>
-                        <span style={styles.weekStatMiniLabel}>Outflow:</span>
-                        <strong>-${fmt(bucket.outflow)}</strong>
-                      </div>
-                      <div style={styles.weekStatNet}>
-                        <span style={styles.weekStatMiniLabel}>Net:</span>
-                        <strong style={{ color: bucket.net >= 0 ? "#34d399" : "#f87171" }}>
-                          {bucket.net >= 0 ? "+" : ""}${fmt(bucket.net)}
-                        </strong>
-                      </div>
-                      <button style={styles.accordionToggleBtn}>
-                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
+                    </div>
+
+                    {/* View Action Chevron */}
+                    <div style={styles.colAction}>
+                      <ChevronRight size={15} color="#64748b" />
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
 
-                  {isExpanded && (
-                    <div style={styles.weekTableWrapper}>
-                      <div style={styles.tableHeader}>
-                        <div style={styles.colDate}>DATE</div>
-                        <div style={styles.colVendor}>DESCRIPTION</div>
-                        <div style={styles.colCard}>CARD / CHANNEL</div>
-                        <div style={styles.colCategory}>CATEGORY</div>
-                        <div style={styles.colAmount}>AMOUNT</div>
-                        <div style={styles.colBalance}>RUNNING BAL</div>
-                      </div>
-                      <div style={styles.tableBody}>
-                        {bucket.transactions.map((tx) => (
-                          <div key={tx.id} style={styles.tableRow}>
-                            <div style={styles.colDate}>
-                              <span style={styles.dateText}>{formatShortDate(tx.date)}</span>
-                            </div>
-                            <div style={styles.colVendor}>
-                              <strong style={styles.vendorNameText}>{tx.vendorName || tx.merchant}</strong>
-                              <span style={styles.rawDescSub}>{tx.rawMerchant || tx.merchant}</span>
-                            </div>
-                            <div style={styles.colCard}>
-                              <span style={styles.cardBadge}>
-                                <CreditCard size={11} />
-                                <span>{tx.cardShort || tx.cardChannel || "Checking"}</span>
-                              </span>
-                            </div>
-                            <div style={styles.colCategory}>
-                              <span style={styles.categoryBadge}>
-                                {renderCategoryIcon(tx.vendorCategory, 12)}
-                                <span>{tx.vendorCategory || tx.category}</span>
-                              </span>
-                            </div>
-                            <div style={styles.colAmount}>
-                              <strong style={{ color: tx.amount < 0 ? "#f87171" : "#34d399" }}>
-                                {tx.amount < 0 ? "-" : "+"}${fmt(Math.abs(tx.amount))}
-                              </strong>
-                            </div>
-                            <div style={styles.colBalance}>
-                              {typeof tx.runningBalance === "number" ? (
-                                <span style={styles.runningBalText}>${fmt(tx.runningBalance)}</span>
-                              ) : (
-                                <span style={styles.runningBalDash}>—</span>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+          {/* Ledger Footer with Exact Real Multi-Number Summary */}
+          <div style={styles.ledgerFooter}>
+            <div style={styles.footerSummaryText}>
+              Showing <strong>{filteredTransactions.length}</strong> transactions in this statement period
+            </div>
+            <div style={styles.footerMultiNumbers}>
+              <div style={styles.footerNumItem}>
+                <span style={styles.footerNumLabel}>CREDITS:</span>
+                <strong style={{ color: "#34d399" }}>
+                  +${fmt(filteredTransactions.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0))}
+                </strong>
+              </div>
+              <div style={styles.footerNumItem}>
+                <span style={styles.footerNumLabel}>DEBITS:</span>
+                <strong style={{ color: "#f87171" }}>
+                  -${fmt(filteredTransactions.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0))}
+                </strong>
+              </div>
+              <div style={styles.footerNumItem}>
+                <span style={styles.footerNumLabel}>NET:</span>
+                <strong style={{ color: "#00f0ff" }}>
+                  ${fmt(filteredTransactions.reduce((s, t) => s + t.amount, 0))}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          5. TAB 2: CARDS & BANK ACCOUNT TRANSFERS BREAKDOWN
+          ========================================================================= */}
+      {activeTab === "cards" && (
+        <div style={styles.cardsTabContainer}>
+          <div style={styles.cardsTabIntro}>
+            <h3 style={styles.subTabTitle}>Cards & Transfer Accounts Segregation</h3>
+            <p style={styles.subTabDesc}>
+              Checking account with multiple debit cards and self-transfers segregated by ending card & account number
+            </p>
+          </div>
+
+          <div style={styles.cardChannelsGrid}>
+            {cardSummary.map((c) => (
+              <div key={c.key} style={styles.channelBlock}>
+                <div style={styles.channelBlockTop}>
+                  <div style={styles.channelIconArea}>
+                    <CreditCard size={18} color={c.isCard ? "#38bdf8" : "#c084fc"} />
+                  </div>
+                  <div style={styles.channelMeta}>
+                    <strong style={styles.channelTitle}>{c.label}</strong>
+                    <span style={styles.channelTxCount}>{c.count} transactions recorded</span>
+                  </div>
+                </div>
+
+                <div style={styles.channelNumbersRow}>
+                  <div style={styles.channelNumBlock}>
+                    <span style={styles.chNumLabel}>TOTAL OUTFLOW</span>
+                    <strong style={{ ...styles.chNumVal, color: "#f87171" }}>
+                      -${fmt(c.totalSpent)}
+                    </strong>
+                  </div>
+                  {c.totalReceived > 0 && (
+                    <div style={styles.channelNumBlock}>
+                      <span style={styles.chNumLabel}>TOTAL INFLOW</span>
+                      <strong style={{ ...styles.chNumVal, color: "#34d399" }}>
+                        +${fmt(c.totalReceived)}
+                      </strong>
                     </div>
                   )}
                 </div>
-              );
-            })}
+
+                <div style={styles.channelTxPreviewList}>
+                  {c.transactions.slice(0, 3).map((tx) => (
+                    <div key={tx.id} style={styles.previewRow}>
+                      <span style={styles.prevDate}>{formatShortDate(tx.date)}</span>
+                      <span style={styles.prevDesc}>{tx.vendorName || tx.merchant}</span>
+                      <span style={{ color: tx.amount < 0 ? "#f87171" : "#34d399", fontWeight: "600" }}>
+                        {tx.amount < 0 ? "-" : "+"}${fmt(Math.abs(tx.amount))}
+                      </span>
+                    </div>
+                  ))}
+                  {c.transactions.length > 3 && (
+                    <span style={styles.moreTxNote}>+{c.transactions.length - 3} more transactions</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          6. TAB 3: VENDOR & CATEGORY ANALYTICS
+          ========================================================================= */}
+      {activeTab === "analytics" && (
+        <div style={styles.analyticsTabContainer}>
+          <div style={styles.cardsTabIntro}>
+            <h3 style={styles.subTabTitle}>Vendor Spend & Category Insights</h3>
+            <p style={styles.subTabDesc}>
+              Ranked breakdown of spend across gas stations, groceries, dining, online orders, and subscriptions
+            </p>
+          </div>
+
+          <div style={styles.vendorRankedList}>
+            {vendorSummary.map((v, idx) => (
+              <div key={v.vendor} style={styles.vendorRankRow}>
+                <div style={styles.rankNum}>#{idx + 1}</div>
+                <div style={styles.vendorIconBadge}>
+                  {renderCategoryIcon(v.category)}
+                </div>
+                <div style={styles.vendorInfoArea}>
+                  <strong style={styles.vendorMainName}>{v.vendor}</strong>
+                  <span style={styles.vendorCategorySub}>{v.category} • Paid via {v.card}</span>
+                </div>
+                <div style={styles.vendorStats}>
+                  <strong style={styles.vendorTotalAmt}>-${fmt(v.totalSpent)}</strong>
+                  <span style={styles.vendorCountSub}>{v.count} transaction(s)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          7. RYDOO SLIDE-OVER TRANSACTION DETAIL DRAWER
+          ========================================================================= */}
+      {activeTxDetail && (
+        <div style={styles.drawerBackdrop} onClick={() => setActiveTxDetail(null)}>
+          <div style={styles.drawerPane} onClick={(e) => e.stopPropagation()}>
+            {/* Drawer Header */}
+            <div style={styles.drawerTop}>
+              <div style={styles.drawerMerchantMeta}>
+                <div style={styles.drawerIconBox}>
+                  {renderCategoryIcon(activeTxDetail.vendorCategory)}
+                </div>
+                <div>
+                  <h3 style={styles.drawerMerchantName}>
+                    {activeTxDetail.vendorName || activeTxDetail.merchant}
+                  </h3>
+                  <span style={styles.drawerDateSub}>
+                    {formatFullDate(activeTxDetail.date)} • Cleared
+                  </span>
+                </div>
+              </div>
+
+              <button style={styles.drawerCloseBtn} onClick={() => setActiveTxDetail(null)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Large Amount Hero */}
+            <div style={styles.drawerAmountHero}>
+              <span style={styles.drawerAmountLabel}>TRANSACTION AMOUNT</span>
+              <strong
+                style={{
+                  ...styles.drawerAmountVal,
+                  color: activeTxDetail.amount < 0 ? "#f87171" : "#34d399",
+                }}
+              >
+                {activeTxDetail.amount < 0 ? "-" : "+"}${fmt(Math.abs(activeTxDetail.amount))}
+              </strong>
+            </div>
+
+            {/* Itemized Detail Grid */}
+            <div style={styles.drawerDetailsList}>
+              <div style={styles.drawerDetailItem}>
+                <span style={styles.dItemLabel}>Category:</span>
+                <span style={styles.dItemVal}>
+                  {activeTxDetail.vendorCategory || activeTxDetail.category || "General"}
+                </span>
+              </div>
+
+              <div style={styles.drawerDetailItem}>
+                <span style={styles.dItemLabel}>Card / Payment Channel:</span>
+                <span style={{ ...styles.dItemVal, color: "#38bdf8" }}>
+                  {activeTxDetail.cardChannel || "Chase Checking (•••-1257)"}
+                </span>
+              </div>
+
+              <div style={styles.drawerDetailItem}>
+                <span style={styles.dItemLabel}>Bank Statement Source:</span>
+                <span style={styles.dItemVal}>{activeTxDetail.statementRef || activeStatement.fileName}</span>
+              </div>
+
+              {typeof activeTxDetail.runningBalance === "number" && (
+                <div style={styles.drawerDetailItem}>
+                  <span style={styles.dItemLabel}>Post-Transaction Balance:</span>
+                  <strong style={{ ...styles.dItemVal, color: "#00f0ff" }}>
+                    ${fmt(activeTxDetail.runningBalance)}
+                  </strong>
+                </div>
+              )}
+
+              <div style={styles.drawerDetailItem}>
+                <span style={styles.dItemLabel}>Reconciliation Status:</span>
+                <span style={{ ...styles.dItemVal, color: "#34d399" }}>
+                  Verified Reconciled against Statement
+                </span>
+              </div>
+            </div>
+
+            {/* Raw Bank Description Card */}
+            <div style={styles.drawerRawCard}>
+              <div style={styles.drawerRawLabel}>
+                <Info size={13} color="#94a3b8" />
+                <span>Raw Bank Statement Description:</span>
+              </div>
+              <p style={styles.drawerRawText}>
+                {activeTxDetail.rawMerchant || activeTxDetail.merchant}
+              </p>
+            </div>
+
+            <div style={styles.drawerFooterActions}>
+              <button style={styles.drawerDoneBtn} onClick={() => setActiveTxDetail(null)}>
+                Close Detail
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1580,224 +1006,105 @@ export default function StatementFinanceHub() {
 }
 
 // =========================================================================
-// STYLES
+// STYLES (Modern Rydoo / Brex Fintech Aesthetic)
 // =========================================================================
 const styles = {
-  hubContainer: {
+  appContainer: {
     display: "flex",
     flexDirection: "column",
-    gap: "24px",
+    gap: "20px",
     width: "100%",
   },
-  headerBanner: {
+  appHeader: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
     gap: "16px",
-    padding: "24px",
-    borderRadius: "16px",
-    background: "linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%)",
+    padding: "20px 24px",
+    borderRadius: "14px",
+    backgroundColor: "rgba(15, 23, 42, 0.85)",
     border: "1px solid rgba(51, 65, 85, 0.6)",
-    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.4)",
+    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.4)",
   },
-  headerLeft: {
+  appHeaderTitleArea: {
     display: "flex",
     alignItems: "center",
-    gap: "18px",
+    gap: "16px",
   },
-  headerIconCircle: {
-    width: "52px",
-    height: "52px",
-    borderRadius: "14px",
-    background: "rgba(16, 185, 129, 0.12)",
-    border: "1px solid rgba(16, 185, 129, 0.3)",
+  appIconBadge: {
+    width: "48px",
+    height: "48px",
+    borderRadius: "12px",
+    backgroundColor: "rgba(0, 240, 255, 0.12)",
+    border: "1px solid rgba(0, 240, 255, 0.3)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
   },
-  titleRow: {
+  appTitleRow: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
     flexWrap: "wrap",
   },
-  pageTitle: {
-    fontSize: "24px",
+  appTitle: {
+    fontSize: "22px",
     fontWeight: "700",
     color: "#ffffff",
     letterSpacing: "-0.02em",
     margin: 0,
   },
-  liveVerifiedBadge: {
+  statusPill: {
     display: "inline-flex",
     alignItems: "center",
     gap: "6px",
     padding: "3px 9px",
     borderRadius: "999px",
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
+    backgroundColor: "rgba(16, 185, 129, 0.12)",
     border: "1px solid rgba(16, 185, 129, 0.35)",
     color: "#34d399",
     fontSize: "10px",
     fontWeight: "700",
-    letterSpacing: "0.06em",
+    letterSpacing: "0.05em",
   },
-  pageSubtitle: {
+  statusDot: {
+    width: "6px",
+    height: "6px",
+    borderRadius: "50%",
+    backgroundColor: "#10b981",
+  },
+  appSubtitle: {
     fontSize: "13px",
     color: "#94a3b8",
-    margin: "6px 0 0 0",
+    margin: "4px 0 0 0",
   },
-  uploadBtn: {
+  appHeaderActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+  },
+  uploadStatementBtn: {
     display: "inline-flex",
     alignItems: "center",
     gap: "8px",
-    padding: "10px 18px",
-    borderRadius: "10px",
+    padding: "9px 16px",
+    borderRadius: "8px",
     backgroundColor: "#00f0ff",
     color: "#050b14",
     fontSize: "13px",
     fontWeight: "600",
     border: "none",
     cursor: "pointer",
-    boxShadow: "0 0 20px rgba(0, 240, 255, 0.3)",
-    transition: "all 0.2s ease",
-  },
-  scopeCard: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-    padding: "20px",
-    borderRadius: "14px",
-    backgroundColor: "rgba(15, 23, 42, 0.75)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
-  },
-  scopeMetaRow: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: "16px",
-  },
-  accountIdentity: {
-    display: "flex",
-    alignItems: "center",
-    gap: "14px",
-  },
-  bankBadge: {
-    padding: "6px 12px",
-    borderRadius: "8px",
-    backgroundColor: "rgba(14, 165, 233, 0.2)",
-    border: "1px solid rgba(14, 165, 233, 0.4)",
-    color: "#38bdf8",
-    fontWeight: "800",
-    fontSize: "12px",
-    letterSpacing: "0.05em",
-  },
-  accountTitleRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    flexWrap: "wrap",
-  },
-  accountTitle: {
-    fontSize: "15px",
-    color: "#f8fafc",
-  },
-  holderTag: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    padding: "2px 8px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(52, 211, 153, 0.12)",
-    color: "#34d399",
-    fontSize: "11px",
-    fontWeight: "600",
-  },
-  institutionName: {
-    fontSize: "12px",
-    color: "#64748b",
-  },
-  periodBadgeBox: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-end",
-    gap: "4px",
-  },
-  periodLabel: {
-    fontSize: "10px",
-    fontWeight: "700",
-    color: "#64748b",
-    letterSpacing: "0.05em",
-  },
-  periodDates: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "6px 14px",
-    borderRadius: "8px",
-    backgroundColor: "rgba(0, 240, 255, 0.08)",
-    border: "1px solid rgba(0, 240, 255, 0.25)",
-    color: "#00f0ff",
-    fontSize: "13px",
-    fontWeight: "600",
-  },
-  scopeTabsContainer: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
-    paddingTop: "14px",
-    flexWrap: "wrap",
-  },
-  scopeLabel: {
-    fontSize: "12px",
-    fontWeight: "600",
-    color: "#94a3b8",
-  },
-  scopeTabsScroll: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    flexWrap: "wrap",
-  },
-  scopeTabBtn: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "6px 14px",
-    borderRadius: "8px",
-    backgroundColor: "rgba(30, 41, 59, 0.7)",
-    border: "1px solid rgba(51, 65, 85, 0.6)",
-    color: "#94a3b8",
-    fontSize: "12px",
-    fontWeight: "600",
-    cursor: "pointer",
+    boxShadow: "0 0 16px rgba(0, 240, 255, 0.3)",
     transition: "all 0.15s ease",
   },
-  scopeTabBtnActive: {
-    backgroundColor: "rgba(0, 240, 255, 0.15)",
-    border: "1px solid #00f0ff",
-    color: "#ffffff",
-    boxShadow: "0 0 12px rgba(0, 240, 255, 0.2)",
-  },
-  scopeTabAggregate: {
-    borderLeft: "3px solid #34d399",
-  },
-  allTag: {
-    padding: "1px 5px",
-    borderRadius: "4px",
-    backgroundColor: "rgba(52, 211, 153, 0.25)",
-    color: "#34d399",
-    fontSize: "9px",
-    fontWeight: "800",
-  },
-  summaryRibbon: {
+  metricsGrid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-    gap: "14px",
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    gap: "12px",
   },
-  ribbonCard: {
+  metricCard: {
     padding: "16px 18px",
     borderRadius: "12px",
     backgroundColor: "rgba(15, 23, 42, 0.75)",
@@ -1806,104 +1113,68 @@ const styles = {
     flexDirection: "column",
     gap: "6px",
   },
-  ribbonTop: {
+  metricCardTop: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  ribbonLabel: {
+  metricLabel: {
     fontSize: "10px",
     fontWeight: "700",
+    color: "#64748b",
     letterSpacing: "0.05em",
   },
-  ribbonValue: {
-    fontSize: "20px",
-    fontWeight: "700",
+  metricIconWrap: {
+    width: "28px",
+    height: "28px",
+    borderRadius: "8px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  metricValue: {
+    fontSize: "22px",
+    fontWeight: "800",
     letterSpacing: "-0.01em",
   },
-  ribbonSub: {
+  metricSub: {
     fontSize: "11px",
     color: "#64748b",
   },
-  viewModeSelector: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: "12px",
-    padding: "6px",
-    borderRadius: "12px",
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    border: "1px solid rgba(51, 65, 85, 0.4)",
-  },
-  viewModeButtons: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    flexWrap: "wrap",
-  },
-  viewModeBtn: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "8px 16px",
-    borderRadius: "8px",
-    backgroundColor: "transparent",
-    border: "none",
-    color: "#94a3b8",
-    fontSize: "13px",
-    fontWeight: "600",
-    cursor: "pointer",
-    transition: "all 0.15s ease",
-  },
-  viewModeBtnActive: {
-    backgroundColor: "rgba(30, 41, 59, 0.9)",
-    color: "#00f0ff",
-    border: "1px solid rgba(0, 240, 255, 0.3)",
-    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-  },
-  clearFiltersBtn: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "6px 12px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(244, 63, 94, 0.15)",
-    border: "1px solid rgba(244, 63, 94, 0.35)",
-    color: "#f87171",
-    fontSize: "11px",
-    fontWeight: "600",
-    cursor: "pointer",
-  },
-  sectionContainer: {
+  toolbarCard: {
+    padding: "16px 20px",
+    borderRadius: "14px",
+    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
     display: "flex",
     flexDirection: "column",
-    gap: "16px",
+    gap: "14px",
   },
-  filterStrip: {
+  filterBarControls: {
     display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
+    alignItems: "flex-end",
     flexWrap: "wrap",
     gap: "12px",
   },
-  searchBox: {
+  searchContainer: {
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    padding: "8px 14px",
-    borderRadius: "10px",
-    backgroundColor: "rgba(15, 23, 42, 0.7)",
+    padding: "8px 12px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
     border: "1px solid rgba(51, 65, 85, 0.6)",
-    minWidth: "300px",
-    flex: "1 1 300px",
+    minWidth: "220px",
+    flex: "1 1 220px",
+    height: "38px",
+    boxSizing: "border-box",
   },
   searchInput: {
     background: "transparent",
     border: "none",
     outline: "none",
     color: "#f8fafc",
-    fontSize: "13px",
+    fontSize: "12px",
     width: "100%",
   },
   clearSearchBtn: {
@@ -1914,93 +1185,114 @@ const styles = {
     padding: 0,
     display: "flex",
   },
-  typeFilterGroup: {
+  dropdownWrap: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+    flex: "1 1 160px",
+  },
+  dropdownLabel: {
     display: "flex",
     alignItems: "center",
-    gap: "6px",
+    gap: "5px",
+    fontSize: "10px",
+    fontWeight: "700",
+    color: "#94a3b8",
+    letterSpacing: "0.03em",
   },
-  typeFilterPill: {
-    padding: "6px 12px",
+  selectBox: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+  },
+  nativeSelect: {
+    appearance: "none",
+    width: "100%",
+    height: "38px",
+    padding: "0 28px 0 10px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
+    color: "#f8fafc",
+    fontSize: "12px",
+    fontWeight: "500",
+    outline: "none",
+    cursor: "pointer",
+  },
+  selectArrow: {
+    position: "absolute",
+    right: "10px",
+    pointerEvents: "none",
+  },
+  toolbarBottomRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
+    paddingTop: "12px",
+    flexWrap: "wrap",
+    gap: "10px",
+  },
+  activeScopeInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  scopeMetaText: {
+    fontSize: "12px",
+    color: "#94a3b8",
+  },
+  resetFiltersBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px",
+    padding: "3px 8px",
+    borderRadius: "6px",
+    backgroundColor: "rgba(244, 63, 94, 0.15)",
+    border: "1px solid rgba(244, 63, 94, 0.35)",
+    color: "#f87171",
+    fontSize: "11px",
+    fontWeight: "600",
+    cursor: "pointer",
+  },
+  viewSegmentedControl: {
+    display: "flex",
+    alignItems: "center",
+    padding: "3px",
     borderRadius: "8px",
     backgroundColor: "rgba(30, 41, 59, 0.6)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
+    border: "1px solid rgba(51, 65, 85, 0.4)",
+    gap: "4px",
+  },
+  segmentedBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "6px 12px",
+    borderRadius: "6px",
+    backgroundColor: "transparent",
+    border: "none",
     color: "#94a3b8",
     fontSize: "12px",
     fontWeight: "600",
     cursor: "pointer",
+    transition: "all 0.15s ease",
   },
-  typeFilterPillActive: {
-    backgroundColor: "rgba(14, 165, 233, 0.2)",
-    borderColor: "#0284c7",
-    color: "#38bdf8",
+  segmentedBtnActive: {
+    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    color: "#00f0ff",
+    boxShadow: "0 2px 6px rgba(0, 0, 0, 0.3)",
   },
-  quickCategoryRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    overflowX: "auto",
-    paddingBottom: "4px",
-    flexWrap: "wrap",
-  },
-  filterRowLabel: {
-    fontSize: "11px",
-    fontWeight: "700",
-    color: "#64748b",
-    letterSpacing: "0.04em",
-    whiteSpace: "nowrap",
-  },
-  categoryFilterChip: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "5px 10px",
-    borderRadius: "8px",
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
-    color: "#94a3b8",
-    fontSize: "11px",
-    fontWeight: "600",
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-  categoryFilterChipActive: {
-    backgroundColor: "rgba(16, 185, 129, 0.15)",
-    borderColor: "#10b981",
-    color: "#34d399",
-  },
-  catChipAmt: {
-    fontSize: "10px",
-    opacity: 0.8,
-  },
-  cardFilterChip: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "5px 10px",
-    borderRadius: "8px",
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
-    color: "#94a3b8",
-    fontSize: "11px",
-    fontWeight: "600",
-    cursor: "pointer",
-    whiteSpace: "nowrap",
-  },
-  cardFilterChipActive: {
-    backgroundColor: "rgba(56, 189, 248, 0.15)",
-    borderColor: "#38bdf8",
-    color: "#38bdf8",
-  },
-  tableCard: {
+  ledgerCard: {
     borderRadius: "14px",
     backgroundColor: "rgba(15, 23, 42, 0.85)",
     border: "1px solid rgba(51, 65, 85, 0.5)",
     overflow: "hidden",
   },
-  tableHeader: {
+  ledgerHeader: {
     display: "flex",
     alignItems: "center",
-    padding: "12px 18px",
+    padding: "12px 20px",
     backgroundColor: "rgba(30, 41, 59, 0.6)",
     borderBottom: "1px solid rgba(51, 65, 85, 0.5)",
     fontSize: "10px",
@@ -2008,64 +1300,92 @@ const styles = {
     color: "#64748b",
     letterSpacing: "0.06em",
   },
-  tableBody: {
+  ledgerList: {
     display: "flex",
     flexDirection: "column",
   },
-  tableRow: {
+  ledgerRow: {
     display: "flex",
     alignItems: "center",
-    padding: "12px 18px",
+    padding: "13px 20px",
     borderBottom: "1px solid rgba(51, 65, 85, 0.25)",
+    cursor: "pointer",
     transition: "background-color 0.15s ease",
   },
   colDate: {
-    width: "110px",
+    width: "90px",
     flexShrink: 0,
     display: "flex",
     flexDirection: "column",
   },
-  dateText: {
+  dateDay: {
     fontSize: "13px",
     fontWeight: "600",
     color: "#f8fafc",
   },
-  yearSubText: {
+  dateYear: {
     fontSize: "10px",
     color: "#64748b",
   },
-  colVendor: {
-    flex: "1 1 250px",
+  colMerchant: {
+    flex: "1 1 240px",
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    minWidth: 0,
+    paddingRight: "16px",
+  },
+  merchantAvatarBox: {
+    width: "32px",
+    height: "32px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  merchantInfo: {
     display: "flex",
     flexDirection: "column",
     gap: "2px",
-    minWidth: 0,
-    paddingRight: "12px",
+    overflow: "hidden",
   },
-  vendorNameRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-  },
-  vendorNameText: {
+  merchantTitle: {
     fontSize: "13px",
     color: "#f8fafc",
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
-  rawDescSub: {
+  rawDescText: {
     fontSize: "10px",
     color: "#64748b",
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  colCategory: {
+    width: "160px",
+    flexShrink: 0,
+  },
+  categoryPill: {
+    display: "inline-block",
+    padding: "3px 9px",
+    borderRadius: "6px",
+    backgroundColor: "rgba(30, 41, 59, 0.6)",
+    border: "1px solid rgba(51, 65, 85, 0.5)",
+    color: "#cbd5e1",
+    fontSize: "11px",
+    fontWeight: "600",
+    whiteSpace: "nowrap",
   },
   colCard: {
     width: "160px",
     flexShrink: 0,
   },
-  cardBadge: {
+  channelTag: {
     display: "inline-flex",
     alignItems: "center",
     gap: "5px",
@@ -2073,25 +1393,7 @@ const styles = {
     borderRadius: "6px",
     fontSize: "11px",
     fontWeight: "600",
-    border: "1px solid rgba(51, 65, 85, 0.6)",
-    backgroundColor: "rgba(30, 41, 59, 0.6)",
-    color: "#94a3b8",
-    whiteSpace: "nowrap",
-  },
-  colCategory: {
-    width: "170px",
-    flexShrink: 0,
-  },
-  categoryBadge: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "3px 8px",
-    borderRadius: "6px",
-    fontSize: "11px",
-    fontWeight: "600",
-    backgroundColor: "rgba(30, 41, 59, 0.5)",
-    color: "#cbd5e1",
+    border: "1px solid",
     whiteSpace: "nowrap",
   },
   colAmount: {
@@ -2100,15 +1402,15 @@ const styles = {
     textAlign: "right",
   },
   amountText: {
-    fontSize: "13px",
+    fontSize: "14px",
     fontWeight: "700",
   },
   colBalance: {
-    width: "120px",
+    width: "110px",
     flexShrink: 0,
     textAlign: "right",
   },
-  runningBalText: {
+  runningBalVal: {
     fontSize: "12px",
     fontWeight: "600",
     color: "#94a3b8",
@@ -2117,19 +1419,34 @@ const styles = {
     fontSize: "12px",
     color: "#475569",
   },
-  emptyState: {
-    padding: "48px 24px",
+  colAction: {
+    width: "30px",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  emptyStateBox: {
+    padding: "50px 20px",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: "12px",
+    gap: "10px",
   },
-  emptyText: {
-    color: "#94a3b8",
-    fontSize: "14px",
+  emptyTitle: {
+    fontSize: "15px",
+    fontWeight: "600",
+    color: "#cbd5e1",
+    margin: 0,
+  },
+  emptyDesc: {
+    fontSize: "12px",
+    color: "#64748b",
+    margin: 0,
   },
   emptyResetBtn: {
+    marginTop: "8px",
     padding: "6px 14px",
     borderRadius: "8px",
     backgroundColor: "#00f0ff",
@@ -2138,549 +1455,352 @@ const styles = {
     fontWeight: "600",
     cursor: "pointer",
   },
-  tableFooter: {
+  ledgerFooter: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: "14px 18px",
+    padding: "14px 20px",
     backgroundColor: "rgba(30, 41, 59, 0.5)",
     borderTop: "1px solid rgba(51, 65, 85, 0.5)",
     flexWrap: "wrap",
     gap: "12px",
   },
-  footerLeft: {
+  footerSummaryText: {
     fontSize: "12px",
     color: "#94a3b8",
   },
-  footerNumbers: {
+  footerMultiNumbers: {
     display: "flex",
     alignItems: "center",
     gap: "18px",
-    flexWrap: "wrap",
   },
-  footerStat: {
+  footerNumItem: {
     display: "flex",
     alignItems: "center",
     gap: "6px",
     fontSize: "12px",
   },
-  footerStatLabel: {
+  footerNumLabel: {
     fontSize: "10px",
     fontWeight: "700",
     color: "#64748b",
   },
-  grandTotalCard: {
-    padding: "22px",
-    borderRadius: "14px",
-    backgroundColor: "rgba(15, 23, 42, 0.9)",
-    border: "1px solid rgba(0, 240, 255, 0.3)",
-    boxShadow: "0 0 30px rgba(0, 240, 255, 0.1)",
+  cardsTabContainer: {
     display: "flex",
     flexDirection: "column",
-    gap: "18px",
+    gap: "16px",
   },
-  grandTotalTop: {
-    display: "flex",
-    alignItems: "center",
-    gap: "14px",
-  },
-  grandTotalIconBox: {
-    width: "44px",
-    height: "44px",
-    borderRadius: "12px",
-    backgroundColor: "rgba(0, 240, 255, 0.12)",
-    border: "1px solid rgba(0, 240, 255, 0.35)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  grandTotalTitle: {
-    fontSize: "18px",
-    fontWeight: "700",
-    color: "#ffffff",
-    margin: 0,
-  },
-  grandTotalSub: {
-    fontSize: "12px",
-    color: "#94a3b8",
-    margin: "4px 0 0 0",
-  },
-  grandTotalMetrics: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-    gap: "14px",
-    paddingTop: "14px",
-    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
-  },
-  gtMetricBox: {
+  cardsTabIntro: {
     display: "flex",
     flexDirection: "column",
     gap: "4px",
   },
-  gtLabel: {
-    fontSize: "10px",
-    fontWeight: "700",
-    color: "#64748b",
-    letterSpacing: "0.05em",
-  },
-  gtValue: {
-    fontSize: "20px",
-    fontWeight: "800",
-  },
-  gtSub: {
-    fontSize: "11px",
-    color: "#64748b",
-  },
-  subSectionHeader: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-  },
-  subSectionTitleRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-  },
-  subSectionTitle: {
+  subTabTitle: {
     fontSize: "16px",
     fontWeight: "700",
     color: "#f8fafc",
     margin: 0,
   },
-  sectionBadge: {
-    padding: "2px 8px",
-    borderRadius: "6px",
-    border: "1px solid #38bdf8",
-    color: "#38bdf8",
-    fontSize: "10px",
-    fontWeight: "700",
-  },
-  subSectionSub: {
+  subTabDesc: {
     fontSize: "12px",
     color: "#64748b",
+    margin: 0,
   },
-  channelGrid: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
+  cardChannelsGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+    gap: "14px",
   },
-  channelCard: {
+  channelBlock: {
+    padding: "18px",
     borderRadius: "12px",
     backgroundColor: "rgba(15, 23, 42, 0.8)",
     border: "1px solid rgba(51, 65, 85, 0.5)",
-    overflow: "hidden",
-  },
-  channelHeader: {
     display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "16px 20px",
-    cursor: "pointer",
-    transition: "background-color 0.15s ease",
+    flexDirection: "column",
+    gap: "14px",
   },
-  channelIdentity: {
+  channelBlockTop: {
     display: "flex",
     alignItems: "center",
     gap: "12px",
   },
-  cardIconBox: {
+  channelIconArea: {
     width: "36px",
     height: "36px",
-    borderRadius: "10px",
-    backgroundColor: "rgba(56, 189, 248, 0.15)",
-    border: "1px solid rgba(56, 189, 248, 0.35)",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
   },
-  channelName: {
-    fontSize: "14px",
-    color: "#f8fafc",
-    display: "block",
-  },
-  channelCount: {
-    fontSize: "11px",
-    color: "#64748b",
-  },
-  channelRight: {
-    display: "flex",
-    alignItems: "center",
-    gap: "16px",
-  },
-  channelAmountBox: {
+  channelMeta: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "flex-end",
-    gap: "2px",
   },
-  channelAmtLabel: {
-    fontSize: "10px",
-    fontWeight: "700",
-    color: "#64748b",
-  },
-  channelAmount: {
-    fontSize: "16px",
-    fontWeight: "700",
-  },
-  accordionToggleBtn: {
-    width: "28px",
-    height: "28px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(51, 65, 85, 0.4)",
-    border: "none",
-    color: "#94a3b8",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-  },
-  channelDrawer: {
-    backgroundColor: "rgba(10, 15, 29, 0.85)",
-    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
-    padding: "16px 20px",
-  },
-  drawerHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    fontSize: "12px",
-    color: "#94a3b8",
-    marginBottom: "12px",
-  },
-  filterToThisBtn: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    padding: "4px 10px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(0, 240, 255, 0.12)",
-    border: "1px solid rgba(0, 240, 255, 0.3)",
-    color: "#00f0ff",
-    fontSize: "11px",
-    fontWeight: "600",
-    cursor: "pointer",
-  },
-  drawerList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-  },
-  drawerRow: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "8px 12px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(30, 41, 59, 0.5)",
-    fontSize: "12px",
-  },
-  drawerDate: {
-    color: "#94a3b8",
-    width: "70px",
-    flexShrink: 0,
-  },
-  drawerDesc: {
-    color: "#f8fafc",
-    flex: "1 1 auto",
-    marginRight: "12px",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  drawerCat: {
-    color: "#64748b",
-    fontSize: "11px",
-    width: "140px",
-    flexShrink: 0,
-  },
-  categoryRollupGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "12px",
-  },
-  catSummaryCard: {
-    padding: "16px",
-    borderRadius: "12px",
-    backgroundColor: "rgba(15, 23, 42, 0.75)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
-    cursor: "pointer",
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-    transition: "all 0.15s ease",
-  },
-  catSummaryCardActive: {
-    borderColor: "#10b981",
-    backgroundColor: "rgba(16, 185, 129, 0.12)",
-    boxShadow: "0 0 15px rgba(16, 185, 129, 0.2)",
-  },
-  catSummaryTop: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  catIconAndTitle: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-  },
-  catSummaryTitle: {
+  channelTitle: {
     fontSize: "13px",
     color: "#f8fafc",
   },
-  catSharePill: {
-    fontSize: "11px",
-    fontWeight: "700",
-    color: "#94a3b8",
-  },
-  catSummaryAmtRow: {
-    display: "flex",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-  },
-  catSummaryAmt: {
-    fontSize: "16px",
-    color: "#f87171",
-  },
-  catSummarySub: {
+  channelTxCount: {
     fontSize: "11px",
     color: "#64748b",
   },
-  catBarTrack: {
-    width: "100%",
-    height: "4px",
-    borderRadius: "2px",
-    backgroundColor: "rgba(51, 65, 85, 0.5)",
+  channelNumbersRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: "10px 12px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.4)",
+  },
+  channelNumBlock: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
+  },
+  chNumLabel: {
+    fontSize: "9px",
+    fontWeight: "700",
+    color: "#64748b",
+  },
+  chNumVal: {
+    fontSize: "15px",
+    fontWeight: "700",
+  },
+  channelTxPreviewList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+  },
+  previewRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    fontSize: "11px",
+    padding: "4px 0",
+    borderBottom: "1px solid rgba(51, 65, 85, 0.2)",
+  },
+  prevDate: {
+    color: "#64748b",
+    width: "55px",
+  },
+  prevDesc: {
+    color: "#cbd5e1",
+    flex: "1 1 auto",
     overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    marginRight: "8px",
   },
-  catBarFill: {
-    height: "100%",
-    borderRadius: "2px",
-    background: "linear-gradient(90deg, #10b981, #00f0ff)",
+  moreTxNote: {
+    fontSize: "10px",
+    color: "#64748b",
+    fontStyle: "italic",
+    marginTop: "4px",
   },
-  vendorTableCard: {
+  analyticsTabContainer: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+  },
+  vendorRankedList: {
+    display: "flex",
+    flexDirection: "column",
     borderRadius: "14px",
     backgroundColor: "rgba(15, 23, 42, 0.85)",
     border: "1px solid rgba(51, 65, 85, 0.5)",
     overflow: "hidden",
   },
-  vendorTableHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "16px 20px",
-    backgroundColor: "rgba(30, 41, 59, 0.6)",
-    borderBottom: "1px solid rgba(51, 65, 85, 0.5)",
-    flexWrap: "wrap",
-    gap: "10px",
-  },
-  vendorTitleRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-  },
-  vendorTableTitle: {
-    fontSize: "15px",
-    fontWeight: "700",
-    color: "#ffffff",
-    margin: 0,
-  },
-  vendorTableCount: {
-    fontSize: "12px",
-    color: "#94a3b8",
-  },
-  vendorListBody: {
-    display: "flex",
-    flexDirection: "column",
-  },
-  vendorRow: {
-    borderBottom: "1px solid rgba(51, 65, 85, 0.25)",
-  },
-  vendorRowMain: {
+  vendorRankRow: {
     display: "flex",
     alignItems: "center",
     padding: "14px 20px",
-    cursor: "pointer",
-    transition: "background-color 0.15s ease",
+    borderBottom: "1px solid rgba(51, 65, 85, 0.25)",
+    gap: "14px",
   },
-  vendorColRank: {
-    width: "36px",
+  rankNum: {
+    width: "30px",
     fontSize: "12px",
     fontWeight: "700",
     color: "#64748b",
+  },
+  vendorIconBadge: {
+    width: "32px",
+    height: "32px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.6)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     flexShrink: 0,
   },
-  vendorColInfo: {
-    flex: "1 1 250px",
+  vendorInfoArea: {
+    flex: "1 1 auto",
     display: "flex",
     flexDirection: "column",
-    gap: "3px",
-    minWidth: 0,
   },
-  vendorNameLine: {
-    display: "flex",
-    alignItems: "center",
-    gap: "10px",
-    flexWrap: "wrap",
-  },
-  vendorName: {
-    fontSize: "14px",
+  vendorMainName: {
+    fontSize: "13px",
     color: "#f8fafc",
   },
-  vendorCatBadge: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "5px",
-    padding: "2px 7px",
-    borderRadius: "5px",
-    backgroundColor: "rgba(30, 41, 59, 0.6)",
-    color: "#94a3b8",
-    fontSize: "10px",
-    fontWeight: "600",
-  },
-  vendorCardSub: {
+  vendorCategorySub: {
     fontSize: "11px",
     color: "#64748b",
   },
-  vendorColStats: {
-    display: "flex",
-    alignItems: "center",
-    gap: "24px",
-    flexShrink: 0,
-  },
-  vendorStatBlock: {
+  vendorStats: {
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-end",
     gap: "2px",
   },
-  vendorStatLabel: {
-    fontSize: "9px",
-    fontWeight: "700",
-    color: "#64748b",
-  },
-  vendorStatAmount: {
+  vendorTotalAmt: {
     fontSize: "14px",
     color: "#f87171",
   },
-  vendorStatSub: {
-    fontSize: "11px",
-    color: "#94a3b8",
+  vendorCountSub: {
+    fontSize: "10px",
+    color: "#64748b",
   },
-  vendorStatShare: {
-    fontSize: "12px",
-    fontWeight: "700",
-    color: "#cbd5e1",
+  drawerBackdrop: {
+    position: "fixed",
+    inset: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    backdropFilter: "blur(4px)",
+    zIndex: 9999,
+    display: "flex",
+    justifyContent: "flex-end",
   },
-  vendorExpandBtn: {
-    width: "28px",
-    height: "28px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(51, 65, 85, 0.4)",
-    border: "none",
-    color: "#94a3b8",
+  drawerPane: {
+    width: "100%",
+    maxWidth: "460px",
+    height: "100%",
+    backgroundColor: "#0d1322",
+    borderLeft: "1px solid rgba(51, 65, 85, 0.6)",
+    boxShadow: "-10px 0 30px rgba(0, 0, 0, 0.6)",
+    display: "flex",
+    flexDirection: "column",
+    padding: "24px",
+    boxSizing: "border-box",
+    overflowY: "auto",
+    gap: "20px",
+  },
+  drawerTop: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  drawerMerchantMeta: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  drawerIconBox: {
+    width: "40px",
+    height: "40px",
+    borderRadius: "10px",
+    backgroundColor: "rgba(30, 41, 59, 0.8)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    cursor: "pointer",
   },
-  vendorDrawer: {
-    backgroundColor: "rgba(10, 15, 29, 0.85)",
-    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
-    padding: "14px 20px",
-  },
-  vendorDrawerHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    fontSize: "12px",
-    color: "#94a3b8",
-    marginBottom: "10px",
-  },
-  vendorDrawerList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-  },
-  weekAccordionsContainer: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-  },
-  weekCard: {
-    borderRadius: "12px",
-    backgroundColor: "rgba(15, 23, 42, 0.8)",
-    border: "1px solid rgba(51, 65, 85, 0.5)",
-    overflow: "hidden",
-  },
-  weekHeader: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "16px 20px",
-    cursor: "pointer",
-    flexWrap: "wrap",
-    gap: "12px",
-  },
-  weekHeaderLeft: {
-    display: "flex",
-    alignItems: "center",
-    gap: "12px",
-    flexWrap: "wrap",
-  },
-  weekBadge: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "4px 10px",
-    borderRadius: "6px",
-    backgroundColor: "rgba(0, 240, 255, 0.12)",
-    border: "1px solid rgba(0, 240, 255, 0.3)",
-    color: "#00f0ff",
-    fontSize: "12px",
+  drawerMerchantName: {
+    fontSize: "16px",
     fontWeight: "700",
-  },
-  weekDatesText: {
-    fontSize: "13px",
     color: "#f8fafc",
-    fontWeight: "600",
+    margin: 0,
   },
-  weekTxCountBadge: {
+  drawerDateSub: {
     fontSize: "11px",
     color: "#64748b",
   },
-  weekHeaderRight: {
-    display: "flex",
-    alignItems: "center",
-    gap: "18px",
+  drawerCloseBtn: {
+    background: "transparent",
+    border: "none",
+    color: "#94a3b8",
+    cursor: "pointer",
+    padding: "6px",
   },
-  weekStatInflow: {
+  drawerAmountHero: {
+    padding: "16px",
+    borderRadius: "10px",
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    border: "1px solid rgba(51, 65, 85, 0.5)",
     display: "flex",
-    alignItems: "center",
-    gap: "5px",
-    fontSize: "12px",
-    color: "#34d399",
+    flexDirection: "column",
+    gap: "4px",
   },
-  weekStatOutflow: {
-    display: "flex",
-    alignItems: "center",
-    gap: "5px",
-    fontSize: "12px",
-    color: "#f87171",
-  },
-  weekStatNet: {
-    display: "flex",
-    alignItems: "center",
-    gap: "5px",
-    fontSize: "12px",
-  },
-  weekStatMiniLabel: {
+  drawerAmountLabel: {
     fontSize: "10px",
     fontWeight: "700",
     color: "#64748b",
+    letterSpacing: "0.05em",
   },
-  weekTableWrapper: {
-    backgroundColor: "rgba(10, 15, 29, 0.85)",
-    borderTop: "1px solid rgba(51, 65, 85, 0.4)",
+  drawerAmountVal: {
+    fontSize: "26px",
+    fontWeight: "800",
+  },
+  drawerDetailsList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+    padding: "14px 0",
+    borderTop: "1px solid rgba(51, 65, 85, 0.3)",
+    borderBottom: "1px solid rgba(51, 65, 85, 0.3)",
+  },
+  drawerDetailItem: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    fontSize: "12px",
+  },
+  dItemLabel: {
+    color: "#64748b",
+    fontWeight: "500",
+  },
+  dItemVal: {
+    color: "#f8fafc",
+    fontWeight: "600",
+  },
+  drawerRawCard: {
+    padding: "12px 14px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    border: "1px solid rgba(51, 65, 85, 0.4)",
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+  },
+  drawerRawLabel: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    fontSize: "10px",
+    fontWeight: "700",
+    color: "#94a3b8",
+  },
+  drawerRawText: {
+    fontSize: "11px",
+    color: "#cbd5e1",
+    margin: 0,
+    lineHeight: "1.4",
+    wordBreak: "break-all",
+  },
+  drawerFooterActions: {
+    marginTop: "auto",
+    paddingTop: "16px",
+  },
+  drawerDoneBtn: {
+    width: "100%",
+    padding: "11px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(30, 41, 59, 0.8)",
+    border: "1px solid rgba(51, 65, 85, 0.6)",
+    color: "#f8fafc",
+    fontSize: "13px",
+    fontWeight: "600",
+    cursor: "pointer",
   },
 };
