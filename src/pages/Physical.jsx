@@ -12,8 +12,16 @@ import {
 } from "lucide-react";
 
 export default function Physical() {
-  const { userTasks, currentUser, awardXp } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const {
+    userTasks,
+    currentUser,
+    awardXp,
+    canManageTasks,
+    openNewTaskModal,
+    taskAssigneeFilter,
+    setTaskAssigneeFilter,
+  } = useApp();
+
   const [waterCups, setWaterCups] = useState(6); // 8 cups target
   const [pushupCount, setPushupCount] = useState(75);
 
@@ -37,7 +45,7 @@ export default function Physical() {
           </div>
           <div>
             <div style={styles.titleRow}>
-              <h1 style={styles.title}>Physical Energy Hub</h1>
+              <h1 style={styles.title}>Physical Energy Hub (Health)</h1>
               <span style={styles.badge}>ROOT CHAKRA (MULADHARA)</span>
             </div>
             <p style={styles.subtitle}>
@@ -46,10 +54,17 @@ export default function Physical() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Physical Quest</span>
-        </button>
+        {/* Only Sahil & Gloria have authority to create/assign tasks */}
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("physical", "charlee")}
+            title="Assign Health / Physical Quest"
+          >
+            <Plus size={16} />
+            <span>+ New Physical Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Vitality Telemetry Grid */}
@@ -127,8 +142,42 @@ export default function Physical() {
       {/* Quests Section */}
       <div style={styles.questsSection}>
         <div style={styles.sectionHeader}>
-          <h2 style={styles.sectionTitle}>Physical Quests & Daily Disciplines</h2>
-          <span style={styles.questCountPill}>{physicalTasks.length} Quests Active</span>
+          <div style={styles.sectionHeaderLeft}>
+            <h2 style={styles.sectionTitle}>Physical Quests & Daily Disciplines</h2>
+            <span style={styles.questCountPill}>{physicalTasks.length} Quests Active</span>
+          </div>
+
+          {/* Supervisor Assignee Filter Pills */}
+          {canManageTasks && (
+            <div style={styles.assigneeFilterRow}>
+              <span style={styles.filterLabel}>Assignee:</span>
+              {[
+                { id: "all", label: "All Family", avatar: "👨‍👩‍👧‍👦" },
+                { id: "charlee", label: "Charlie", avatar: "🛡️" },
+                { id: "evelyn", label: "Evie", avatar: "⚡" },
+                { id: "sahil", label: "Sahil", avatar: "👑" },
+                { id: "gloria", label: "Gloria", avatar: "🌸" },
+              ].map((filter) => {
+                const isSelected = taskAssigneeFilter === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    style={{
+                      ...styles.filterPill,
+                      ...(isSelected ? styles.filterPillActive : {}),
+                    }}
+                    onClick={() => {
+                      setTaskAssigneeFilter(filter.id);
+                      sound.playClick();
+                    }}
+                  >
+                    <span>{filter.avatar}</span>
+                    <span>{filter.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div style={styles.taskGrid}>
@@ -137,12 +186,6 @@ export default function Physical() {
           ))}
         </div>
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="physical"
-      />
     </div>
   );
 }
@@ -319,9 +362,51 @@ const styles = {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: "12px",
     marginBottom: "18px",
     borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
     paddingBottom: "14px",
+  },
+  sectionHeaderLeft: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    flexWrap: "wrap",
+  },
+  assigneeFilterRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    flexWrap: "wrap",
+  },
+  filterLabel: {
+    fontSize: "0.72rem",
+    fontWeight: 700,
+    color: "#64748b",
+    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+  },
+  filterPill: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px",
+    padding: "4px 10px",
+    borderRadius: "8px",
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
+    color: "#94a3b8",
+    fontSize: "0.74rem",
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "all 0.15s ease",
+  },
+  filterPillActive: {
+    backgroundColor: "rgba(239, 68, 68, 0.2)",
+    borderColor: "#ef4444",
+    color: "#ffffff",
+    fontWeight: 700,
+    boxShadow: "0 0 10px rgba(239, 68, 68, 0.3)",
   },
   sectionTitle: {
     margin: 0,

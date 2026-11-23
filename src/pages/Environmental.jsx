@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 
 export default function Environmental() {
-  const { userTasks, currentUser } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const { userTasks, currentUser, canManageTasks, openNewTaskModal } = useApp();
   const [selectedRoom, setSelectedRoom] = useState("All");
 
   const environmentalTasks = userTasks.filter((t) => t.sphereId === "environmental");
@@ -43,10 +42,15 @@ export default function Environmental() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Space Reset Quest</span>
-        </button>
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("environmental", "charlee")}
+          >
+            <Plus size={16} />
+            <span>+ New Space Reset Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Living Pantry & Fridge Inventory Hub */}
@@ -93,12 +97,6 @@ export default function Environmental() {
           </div>
         )}
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="environmental"
-      />
     </div>
   );
 }

@@ -244,11 +244,32 @@ export const INITIAL_TASKS = [
       { id: "e2-3", title: "Drink remaining 4 glasses (3.2L total)", completed: false },
     ],
   },
+  {
+    id: "task-e-3",
+    userId: "evelyn",
+    assignedBy: "gloria",
+    sphereId: "finance",
+    title: "Weekly Savings Vault & Allowance Log",
+    description: "Review weekly allowance, set aside 25% for long-term compound vault, and record ledger entry.",
+    xp: 35,
+    frequency: "Weekly",
+    status: "in progress",
+    priority: "medium",
+    duration: "10 min",
+    requiresProof: false,
+    completionDates: [],
+    notes: "Assigned by Gloria for financial literacy and stewardship.",
+    subtasks: [
+      { id: "e3-1", title: "Log weekly allowance deposit", completed: true },
+      { id: "e3-2", title: "Transfer 25% to compound interest savings", completed: false },
+    ],
+  },
 
   // Charlee's Tasks
   {
     id: "task-c-1",
     userId: "charlee",
+    assignedBy: "sahil",
     sphereId: "physical",
     title: "HIIT Drills & Kettlebell Circuit",
     description: "5 rounds of swings, clean and press, and 100m sprint intervals.",
@@ -269,6 +290,7 @@ export const INITIAL_TASKS = [
   {
     id: "task-c-2",
     userId: "charlee",
+    assignedBy: "sahil",
     sphereId: "academic",
     title: "Spanish Fluency Audio Sprint",
     description: "Listen to conversational podcast and practice pronunciation out loud.",
@@ -283,6 +305,26 @@ export const INITIAL_TASKS = [
     subtasks: [
       { id: "c2-1", title: "Listen to Podcast Episode 14", completed: false },
       { id: "c2-2", title: "Practice 10 phrases out loud", completed: false },
+    ],
+  },
+  {
+    id: "task-c-3",
+    userId: "charlee",
+    assignedBy: "sahil",
+    sphereId: "finance",
+    title: "Scan & Log Sports Gear / Snack Receipt",
+    description: "Capture itemized receipt using camera scanner and categorize under personal spend feed.",
+    xp: 25,
+    frequency: "Daily",
+    status: "in progress",
+    priority: "medium",
+    duration: "5 min",
+    requiresProof: true,
+    completionDates: [],
+    notes: "Assigned by Sahil to build receipt auditing discipline.",
+    subtasks: [
+      { id: "c3-1", title: "Capture receipt with AI scanner", completed: false },
+      { id: "c3-2", title: "Verify transaction amount in expense feed", completed: false },
     ],
   },
 ];

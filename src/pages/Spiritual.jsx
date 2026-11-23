@@ -13,8 +13,7 @@ import {
 } from "lucide-react";
 
 export default function Spiritual() {
-  const { userTasks, currentUser, awardXp } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const { userTasks, currentUser, awardXp, canManageTasks, openNewTaskModal } = useApp();
 
   // Box Breathing cycle state
   const [isBreathingActive, setIsBreathingActive] = useState(false);
@@ -82,10 +81,15 @@ export default function Spiritual() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Spiritual Quest</span>
-        </button>
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("spiritual", "charlee")}
+          >
+            <Plus size={16} />
+            <span>+ New Spiritual Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Guided Breathwork & Gratitude Grid */}
@@ -198,12 +202,6 @@ export default function Spiritual() {
           </div>
         )}
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="spiritual"
-      />
     </div>
   );
 }

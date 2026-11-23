@@ -12,12 +12,15 @@ import {
   X,
   Flame,
   Sparkles,
+  Plus,
 } from "lucide-react";
 
 export default function Navbar() {
   const {
     currentUser,
     isSuperAdmin,
+    canManageTasks,
+    openNewTaskModal,
     dailyScoreData,
     setIsScannerOpen,
     setIsVoiceOpen,
@@ -35,7 +38,7 @@ export default function Navbar() {
   return (
     <header className="cockpit-bar-1">
       {/* Left: Brand Identity (Shadow Academy Logo + Version Tag) */}
-      <Link to="/" style={styles.logoLink} onClick={() => sound.playClick()}>
+      <Link to="/physical" style={styles.logoLink} onClick={() => sound.playClick()}>
         <div style={styles.logoOrb}>
           <Sparkles size={17} color="#00f0ff" />
         </div>
@@ -45,7 +48,7 @@ export default function Navbar() {
             <span style={styles.versionBadge}>LIFE OS V2.0</span>
           </div>
           <span style={styles.logoSubtitle}>
-            LIFE OS • COGNITIVE SOVEREIGNTY & QUANTUM COCKPIT
+            LIFE OS • COGNITIVE, HEALTH & FINANCIAL SOVEREIGNTY
           </span>
         </div>
       </Link>
@@ -77,6 +80,24 @@ export default function Navbar() {
           </div>
         </button>
 
+        {/* Dedicated + New Task Button for Sahil and Gloria */}
+        {canManageTasks && (
+          <button
+            className="hud-btn-new-task"
+            style={styles.navNewTaskBtn}
+            onClick={() => {
+              sound.playClick();
+              openNewTaskModal("physical", "charlee");
+            }}
+            title="Assign New Task to Charlie, Evie, or Family"
+          >
+            <div style={styles.navNewTaskIcon}>
+              <Plus size={13} color="#030712" strokeWidth={3} />
+            </div>
+            <span style={styles.navNewTaskBtnText}>+ New Task</span>
+          </button>
+        )}
+
         {/* Switch User / Profile Button */}
         <button
           className="switch-user-btn"
@@ -93,7 +114,7 @@ export default function Navbar() {
 
         {/* Daily Life Score Badge */}
         <Link
-          to="/"
+          to="/physical"
           className="score-badge-hud"
           style={styles.scoreBadge}
           title={`Daily Score: ${dailyScoreData.score}% (${dailyScoreData.rank})`}
@@ -263,6 +284,35 @@ const styles = {
     fontSize: "0.52rem",
     color: "#a78bfa",
     fontWeight: 500,
+  },
+  navNewTaskBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    padding: "5px 12px",
+    borderRadius: "8px",
+    background: "linear-gradient(135deg, rgba(0, 240, 255, 0.22) 0%, rgba(168, 85, 247, 0.25) 100%)",
+    border: "1px solid rgba(0, 240, 255, 0.45)",
+    boxShadow: "0 0 12px rgba(0, 240, 255, 0.2)",
+    color: "#ffffff",
+    cursor: "pointer",
+    transition: "all 0.18s ease",
+    whiteSpace: "nowrap",
+  },
+  navNewTaskIcon: {
+    width: "18px",
+    height: "18px",
+    borderRadius: "4px",
+    backgroundColor: "#00f0ff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  navNewTaskBtnText: {
+    fontSize: "0.75rem",
+    fontWeight: 800,
+    color: "#00f0ff",
+    letterSpacing: "0.02em",
   },
   switchUserBtn: {
     display: "flex",

@@ -1,6 +1,6 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { AppProvider } from "./context/AppContext";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { AppProvider, useApp } from "./context/AppContext";
 
 import Navbar from "./components/layout/Navbar";
 import Sidebar from "./components/layout/Sidebar";
@@ -8,8 +8,8 @@ import CosmicBackground from "./components/layout/CosmicBackground";
 import UserSwitcherModal from "./components/layout/UserSwitcherModal";
 import AiScannerModal from "./components/ai/AiScannerModal";
 import VoiceAssistantModal from "./components/voice/VoiceAssistantModal";
+import NewTaskModal from "./components/common/NewTaskModal";
 
-import Home from "./pages/Home";
 import Physical from "./pages/Physical";
 import Environmental from "./pages/Environmental";
 import Family from "./pages/Family";
@@ -21,21 +21,29 @@ import Admin from "./pages/Admin";
 import Groceries from "./pages/Groceries";
 
 function MainAppShell() {
+  const {
+    isNewTaskModalOpen,
+    closeNewTaskModal,
+    newTaskDefaultSphere,
+    newTaskDefaultAssignee,
+  } = useApp();
+
   return (
     <div style={styles.shell}>
       <CosmicBackground />
       {/* Top Executive Header Bar (Maison De Luxe benchmark) */}
       <Navbar />
 
-      {/* Main 2-Column Cockpit Body: Transposed Left Sidebar + Main Content Workspace */}
+      {/* Main 2-Column Life OS Body: Transposed Left Sidebar + Main Content Workspace */}
       <div style={styles.cockpitBody}>
-        {/* Left Sidebar: 9 Sphere Modules going Top to Bottom */}
+        {/* Left Sidebar: 8 Sphere Modules going Top to Bottom */}
         <Sidebar />
 
         {/* Right Workspace: Module Content */}
         <main style={styles.mainContainer}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            {/* Master Cockpit eliminated: Root redirects to 1. Physical / Health Energy */}
+            <Route path="/" element={<Navigate to="/physical" replace />} />
             <Route path="/physical" element={<Physical />} />
             <Route path="/environmental" element={<Environmental />} />
             <Route path="/family" element={<Family />} />
@@ -53,6 +61,12 @@ function MainAppShell() {
       <UserSwitcherModal />
       <AiScannerModal />
       <VoiceAssistantModal />
+      <NewTaskModal
+        isOpen={isNewTaskModalOpen}
+        onClose={closeNewTaskModal}
+        defaultSphereId={newTaskDefaultSphere}
+        defaultAssignee={newTaskDefaultAssignee}
+      />
 
       {/* Footer */}
       <footer style={styles.footer}>

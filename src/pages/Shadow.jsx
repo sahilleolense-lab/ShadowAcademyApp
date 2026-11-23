@@ -10,8 +10,7 @@ import {
 } from "lucide-react";
 
 export default function Shadow() {
-  const { userTasks, currentUser, awardXp } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const { userTasks, currentUser, awardXp, canManageTasks, openNewTaskModal } = useApp();
 
   // Trigger Crucible Log form
   const [triggerEvent, setTriggerEvent] = useState("");
@@ -71,10 +70,15 @@ export default function Shadow() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Shadow Quest</span>
-        </button>
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("shadow", "charlee")}
+          >
+            <Plus size={16} />
+            <span>+ New Shadow Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Vice Breaker Tracker */}
@@ -188,12 +192,6 @@ export default function Shadow() {
           </div>
         )}
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="shadow"
-      />
     </div>
   );
 }

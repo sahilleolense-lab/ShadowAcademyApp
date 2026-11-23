@@ -13,6 +13,7 @@ import {
   BookOpen,
   Moon,
   Sparkles,
+  Plus,
 } from "lucide-react";
 
 // Icon mapping for each module
@@ -31,6 +32,8 @@ export default function Sidebar() {
   const {
     currentUser,
     isSuperAdmin,
+    canManageTasks,
+    openNewTaskModal,
     dailyScoreData,
     groceryRequests,
   } = useApp();
@@ -45,53 +48,34 @@ export default function Sidebar() {
           <Layers size={15} color="#94a3b8" />
           <span style={styles.headerTitle}>SPHERE MODULES</span>
         </div>
-        <span style={styles.tabsBadge}>9 MODULES</span>
+        <span style={styles.tabsBadge}>8 SPHERES</span>
       </div>
+
+      {/* Prominent + New Task Action for Supervisors (Sahil & Gloria) */}
+      {canManageTasks && (
+        <button
+          style={styles.newQuestSidebarBtn}
+          onClick={() => openNewTaskModal("physical", "charlee")}
+          title="Assign Family Quest to Charlie, Evie, or Family"
+        >
+          <div style={styles.newQuestIconCircle}>
+            <Plus size={14} color="#030712" strokeWidth={3} />
+          </div>
+          <div style={styles.newQuestTextWrap}>
+            <span style={styles.newQuestTitle}>+ New Task</span>
+            <span style={styles.newQuestSub}>Assign Quest</span>
+          </div>
+        </button>
+      )}
 
       {/* Modules List: Top to Bottom Transposed Navigation with Interactive Hover Glows */}
       <nav style={styles.navList}>
-        {/* 1. Dashboard / Master Cockpit */}
-        {(() => {
-          const isActive = location.pathname === "/";
-          return (
-            <Link
-              to="/"
-              className={`cockpit-nav-item ${isActive ? "cockpit-nav-item-active" : ""}`}
-              style={{
-                "--nav-glow-color": "#00f0ff",
-                "--nav-glow-border": "rgba(0, 240, 255, 0.4)",
-                "--nav-glow-shadow": "rgba(0, 240, 255, 0.3)",
-                ...(isActive ? styles.navItemActiveCockpit : {}),
-              }}
-              onClick={() => sound.playClick()}
-              title="Master Cockpit Overview"
-            >
-              <div style={styles.itemLeft}>
-                <Activity
-                  size={15}
-                  color={isActive ? "#ffffff" : "#94a3b8"}
-                  style={{ flexShrink: 0 }}
-                />
-                <span style={styles.itemText}>1. Master Cockpit</span>
-              </div>
-              <span
-                style={{
-                  ...styles.statusBadge,
-                  ...(isActive ? styles.statusBadgeActive : {}),
-                }}
-              >
-                Overview
-              </span>
-            </Link>
-          );
-        })()}
-
-        {/* 2 to 8. The 7 Energy Spheres */}
+        {/* 1 to 7. The 7 Energy Spheres (Master Cockpit eliminated, Health/Physical is #1) */}
         {SPHERE_LIST.map((sphere, index) => {
           const isActive = location.pathname === sphere.path;
           const status = dailyScoreData.spheresStatus[sphere.id];
           const IconComp = SPHERE_ICONS[sphere.id] || Sparkles;
-          const itemNumber = index + 2;
+          const itemNumber = index + 1;
 
           return (
             <Link
@@ -148,7 +132,7 @@ export default function Sidebar() {
           );
         })}
 
-        {/* 9. Groceries & Pantry Module */}
+        {/* 8. Groceries & Pantry Module */}
         {(() => {
           const isActive = location.pathname === "/groceries";
           return (
@@ -177,7 +161,7 @@ export default function Sidebar() {
                   color={isActive ? "#ffffff" : "#10b981"}
                   style={{ flexShrink: 0 }}
                 />
-                <span style={styles.itemText}>9. Groceries & Pantry</span>
+                <span style={styles.itemText}>8. Groceries & Pantry</span>
               </div>
 
               {pendingGroceryCount > 0 ? (
@@ -277,11 +261,47 @@ const styles = {
     flexDirection: "column",
     gap: "5px",
   },
-  navItemActiveCockpit: {
-    background: "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)",
-    borderColor: "rgba(255, 255, 255, 0.25)",
-    color: "#ffffff",
-    boxShadow: "0 4px 18px rgba(79, 70, 229, 0.45)",
+  newQuestSidebarBtn: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    padding: "9px 12px",
+    borderRadius: "12px",
+    background: "linear-gradient(135deg, rgba(0, 240, 255, 0.18) 0%, rgba(168, 85, 247, 0.22) 100%)",
+    border: "1px solid rgba(0, 240, 255, 0.4)",
+    boxShadow: "0 4px 14px rgba(0, 240, 255, 0.15)",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+    textAlign: "left",
+    width: "100%",
+    boxSizing: "border-box",
+  },
+  newQuestIconCircle: {
+    width: "22px",
+    height: "22px",
+    borderRadius: "6px",
+    backgroundColor: "#00f0ff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    boxShadow: "0 0 8px rgba(0, 240, 255, 0.5)",
+  },
+  newQuestTextWrap: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1px",
+    minWidth: 0,
+  },
+  newQuestTitle: {
+    fontSize: "0.82rem",
+    fontWeight: 800,
+    color: "#00f0ff",
+    letterSpacing: "0.02em",
+  },
+  newQuestSub: {
+    fontSize: "0.64rem",
+    color: "#cbd5e1",
   },
   itemLeft: {
     display: "flex",

@@ -135,28 +135,64 @@ export function AppProvider({ children }) {
 
   const isSuperAdmin = currentUser?.role === "superadmin";
 
+  // Only Sahil and Gloria (and Super Admin) have authority to create, assign, and delete tasks
+  const canManageTasks = useMemo(() => {
+    return activeUserId === "sahil" || activeUserId === "gloria" || isSuperAdmin;
+  }, [activeUserId, isSuperAdmin]);
+
+  // Assignee filter for Sahil and Gloria to filter quests by family member ("all" | "charlee" | "evelyn" | "sahil" | "gloria")
+  const [taskAssigneeFilter, setTaskAssigneeFilter] = useState("all");
+
+  // Global New Task Modal state
+  const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
+  const [newTaskDefaultSphere, setNewTaskDefaultSphere] = useState("physical");
+  const [newTaskDefaultAssignee, setNewTaskDefaultAssignee] = useState("charlee");
+
+  const openNewTaskModal = (sphereId = "physical", assigneeId = "charlee") => {
+    if (!canManageTasks) return;
+    setNewTaskDefaultSphere(sphereId);
+    setNewTaskDefaultAssignee(assigneeId);
+    setIsNewTaskModalOpen(true);
+    sound.playClick();
+  };
+
+  const closeNewTaskModal = () => {
+    setIsNewTaskModalOpen(false);
+  };
+
   // Only Sahil and Gloria (and Super Admin) have authority to approve requests and modify grocery budget
   const isGroceryApprover = useMemo(() => {
     return activeUserId === "sahil" || activeUserId === "gloria" || isSuperAdmin;
   }, [activeUserId, isSuperAdmin]);
 
-  // Filtered tasks for current user (or all if super admin and requested)
-  const userTasks = useMemo(() => {
-    if (isSuperAdmin) return tasks;
+  // Personal tasks for current user (used strictly for daily score calculation & student view)
+  const personalTasks = useMemo(() => {
     return tasks.filter((t) => t.userId === activeUserId || t.userId === "all");
-  }, [tasks, activeUserId, isSuperAdmin]);
+  }, [tasks, activeUserId]);
+
+  // Filtered tasks for current user / supervisors (Sahil & Gloria see family tasks, filtered by assignee if desired)
+  const userTasks = useMemo(() => {
+    if (!canManageTasks) {
+      // Charlie and Evie only see tasks assigned to them or the whole family
+      return personalTasks;
+    }
+    if (taskAssigneeFilter === "all") {
+      return tasks;
+    }
+    return tasks.filter((t) => t.userId === taskAssigneeFilter || t.userId === "all");
+  }, [tasks, canManageTasks, personalTasks, taskAssigneeFilter]);
 
   // Today's date string in YYYY-MM-DD
   const todayStr = useMemo(() => new Date().toLocaleDateString("en-CA"), []);
 
-  // Today's tasks
+  // Today's tasks (based on personal daily quests)
   const todayTasks = useMemo(() => {
-    return userTasks.filter((t) => t.frequency === "Daily" || (t.completionDates && t.completionDates.includes(todayStr)));
-  }, [userTasks, todayStr]);
+    return personalTasks.filter((t) => t.frequency === "Daily" || (t.completionDates && t.completionDates.includes(todayStr)));
+  }, [personalTasks, todayStr]);
 
-  // Dynamic Daily Score Calculation (0 - 100)
+  // Dynamic Daily Score Calculation (0 - 100) based on personal quests
   const dailyScoreData = useMemo(() => {
-    const userDaily = userTasks.filter((t) => t.frequency === "Daily");
+    const userDaily = personalTasks.filter((t) => t.frequency === "Daily");
     if (userDaily.length === 0) {
       return { score: 100, completedCount: 0, totalCount: 0, spheresStatus: {}, rank: "Astral Novice" };
     }
@@ -201,7 +237,7 @@ export function AppProvider({ children }) {
       rank,
       streakBonus,
     };
-  }, [userTasks, todayStr, currentUser]);
+  }, [personalTasks, todayStr, currentUser]);
 
   // Trigger celebration confetti
   const triggerConfetti = () => {
@@ -223,11 +259,12 @@ export function AppProvider({ children }) {
     sound.playClick();
   };
 
-  // Award XP and check level progression + earn reward points
-  const awardXp = (amount) => {
+  // Award XP and check level progression + earn reward points for a specific user (or active user)
+  const awardXp = (amount, targetUserId = null) => {
+    const destUser = targetUserId || activeUserId;
     setUsers((prev) =>
       prev.map((u) => {
-        if (u.id !== activeUserId) return u;
+        if (u.id !== destUser) return u;
         const newXp = (u.totalXp || 0) + amount;
         const newLevel = Math.floor(newXp / 300) + 1;
         const newRewardPoints = (u.rewardPoints || 0) + amount;
@@ -284,7 +321,9 @@ export function AppProvider({ children }) {
           }
           updatedSubtasks = updatedSubtasks.map((st) => ({ ...st, completed: true }));
           sound.playQuestComplete();
-          awardXp(t.xp || 25);
+          // Award XP to the assigned user
+          const xpRecipient = t.userId === "all" ? activeUserId : (t.userId || activeUserId);
+          awardXp(t.xp || 25, xpRecipient);
           triggerConfetti();
         }
 
@@ -311,6 +350,7 @@ export function AppProvider({ children }) {
         const allDone = updatedSubtasks.length > 0 && updatedSubtasks.every((st) => st.completed);
         let updatedDates = t.completionDates ? [...t.completionDates] : [];
         let newStatus = t.status;
+        const xpRecipient = t.userId === "all" ? activeUserId : (t.userId || activeUserId);
 
         if (allDone) {
           newStatus = "completed";
@@ -318,7 +358,7 @@ export function AppProvider({ children }) {
             updatedDates.push(todayStr);
           }
           sound.playQuestComplete();
-          awardXp(t.xp || 25);
+          awardXp(t.xp || 25, xpRecipient);
           triggerConfetti();
         } else {
           if (newStatus === "completed") {
@@ -326,7 +366,7 @@ export function AppProvider({ children }) {
             updatedDates = updatedDates.filter((d) => d !== todayStr);
           }
           sound.playClick();
-          awardXp(10);
+          awardXp(10, xpRecipient);
         }
 
         return {
@@ -359,23 +399,29 @@ export function AppProvider({ children }) {
     sound.playClick();
   };
 
-  // Add a new task
+  // Add a new task (Sahil and Gloria only)
   const addTask = (taskData) => {
+    if (!canManageTasks) {
+      console.warn("Only Sahil and Gloria have authority to create tasks.");
+      return null;
+    }
     const newTask = {
       id: "task-" + Date.now(),
-      userId: taskData.userId || activeUserId,
+      userId: taskData.userId || "charlee",
+      assignedBy: activeUserId,
       sphereId: taskData.sphereId || "physical",
       title: taskData.title,
       description: taskData.description || "",
-      xp: taskData.xp || 25,
+      xp: Number(taskData.xp) || 25,
       frequency: taskData.frequency || "Daily",
-      status: taskData.status || "not started",
+      status: taskData.status || "in progress",
       priority: taskData.priority || "medium",
       duration: taskData.duration || "20 min",
       requiresProof: !!taskData.requiresProof,
       completionDates: [],
       notes: taskData.notes || "",
       subtasks: taskData.subtasks || [],
+      createdAt: new Date().toISOString(),
     };
 
     setTasks((prev) => [newTask, ...prev]);
@@ -389,8 +435,12 @@ export function AppProvider({ children }) {
     sound.playClick();
   };
 
-  // Delete a task
+  // Delete a task (Sahil and Gloria only)
   const deleteTask = (taskId) => {
+    if (!canManageTasks) {
+      console.warn("Only Sahil and Gloria have authority to delete tasks.");
+      return;
+    }
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
     sound.playClick();
   };
@@ -1229,6 +1279,18 @@ export function AppProvider({ children }) {
         todayTasks,
         todayStr,
         dailyScoreData,
+        // Task management authority & Assignee routing
+        canManageTasks,
+        taskAssigneeFilter,
+        setTaskAssigneeFilter,
+        isNewTaskModalOpen,
+        setIsNewTaskModalOpen,
+        newTaskDefaultSphere,
+        setNewTaskDefaultSphere,
+        newTaskDefaultAssignee,
+        setNewTaskDefaultAssignee,
+        openNewTaskModal,
+        closeNewTaskModal,
         toggleTask,
         toggleSubtask,
         addSubtask,

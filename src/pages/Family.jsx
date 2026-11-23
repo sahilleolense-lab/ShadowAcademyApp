@@ -11,8 +11,7 @@ import {
 } from "lucide-react";
 
 export default function Family() {
-  const { users, userTasks, realTimeGroceryBudget, groceryRequests } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const { users, userTasks, realTimeGroceryBudget, groceryRequests, canManageTasks, openNewTaskModal } = useApp();
 
   const familyTasks = userTasks.filter((t) => t.sphereId === "family");
   const familyMembers = users.filter((u) => u.role !== "superadmin");
@@ -37,10 +36,15 @@ export default function Family() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Family Quest</span>
-        </button>
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("family", "charlee")}
+          >
+            <Plus size={16} />
+            <span>+ New Family Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Household Grocery & Dining Out Requests Hub Preview */}
@@ -104,12 +108,6 @@ export default function Family() {
           </div>
         )}
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="family"
-      />
     </div>
   );
 }

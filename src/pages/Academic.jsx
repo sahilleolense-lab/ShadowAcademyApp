@@ -13,8 +13,7 @@ import {
 } from "lucide-react";
 
 export default function Academic() {
-  const { userTasks, currentUser, awardXp } = useApp();
-  const [isAddQuestOpen, setIsAddQuestOpen] = useState(false);
+  const { userTasks, currentUser, awardXp, canManageTasks, openNewTaskModal } = useApp();
 
   // Deep work focus timer state
   const [timerSeconds, setTimerSeconds] = useState(25 * 60);
@@ -85,10 +84,15 @@ export default function Academic() {
           </div>
         </div>
 
-        <button style={styles.addQuestBtn} onClick={() => setIsAddQuestOpen(true)}>
-          <Plus size={16} />
-          <span>New Academic Quest</span>
-        </button>
+        {canManageTasks && (
+          <button
+            style={styles.addQuestBtn}
+            onClick={() => openNewTaskModal("academic", "charlee")}
+          >
+            <Plus size={16} />
+            <span>+ New Academic Quest</span>
+          </button>
+        )}
       </div>
 
       {/* Deep Work Focus Terminal */}
@@ -185,12 +189,6 @@ export default function Academic() {
           </div>
         )}
       </div>
-
-      <AddQuestModal
-        isOpen={isAddQuestOpen}
-        onClose={() => setIsAddQuestOpen(false)}
-        defaultSphereId="academic"
-      />
     </div>
   );
 }

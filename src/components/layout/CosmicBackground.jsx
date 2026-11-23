@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 // Sphere-specific psychedelic palette overrides
 const PSYCHEDELIC_THEMES = {
   "/": {
-    name: "Master Cockpit",
+    name: "Physical Energy",
     palette: [
       { r: 124, g: 58, b: 237 },  // Electric Violet
       { r: 236, g: 72, b: 153 },  // Neon Magenta

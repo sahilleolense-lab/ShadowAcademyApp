@@ -13,6 +13,14 @@ import {
   Layers,
 } from "lucide-react";
 
+const USER_META = {
+  charlee: { id: "charlee", name: "Charlie", avatar: "🛡️", color: "#10b981", tag: "Student" },
+  evelyn: { id: "evelyn", name: "Evie", avatar: "⚡", color: "#3b82f6", tag: "Student" },
+  sahil: { id: "sahil", name: "Sahil", avatar: "👑", color: "#a855f7", tag: "Supervisor" },
+  gloria: { id: "gloria", name: "Gloria", avatar: "🌸", color: "#ec4899", tag: "Supervisor" },
+  all: { id: "all", name: "Whole Family", avatar: "👨‍👩‍👧‍👦", color: "#00f0ff", tag: "Family" },
+};
+
 export default function TaskSquareCard({ task }) {
   const {
     toggleTask,
@@ -20,6 +28,7 @@ export default function TaskSquareCard({ task }) {
     addSubtask,
     deleteTask,
     openScannerForTask,
+    canManageTasks,
   } = useApp();
 
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
@@ -35,6 +44,9 @@ export default function TaskSquareCard({ task }) {
   const completedSubtasksCount = subtasks.filter((s) => s.completed).length;
   const progressRatio =
     subtasks.length > 0 ? Math.round((completedSubtasksCount / subtasks.length) * 100) : isCompleted ? 100 : 0;
+
+  const assignee = USER_META[task.userId] || { id: task.userId, name: task.userId || "Assignee", avatar: "👤", color: "#94a3b8" };
+  const assigner = task.assignedBy ? USER_META[task.assignedBy] : null;
 
   const handleAddSubtaskSubmit = (e) => {
     e.preventDefault();
@@ -55,24 +67,61 @@ export default function TaskSquareCard({ task }) {
           : `0 4px 20px -5px ${sphere.glowColor}`,
       }}
     >
-      {/* Top Header Row */}
+      {/* Top Header Row with Sphere, Assignee Pill, Points and Delete */}
       <div style={styles.topRow}>
-        <div style={styles.spherePill}>
-          <span style={{ ...styles.sphereDot, backgroundColor: sphere.color }} />
-          <span style={{ ...styles.sphereName, color: sphere.accentLight }}>
-            {sphere.shortName}
-          </span>
+        <div style={styles.topLeftPills}>
+          <div style={styles.spherePill}>
+            <span style={{ ...styles.sphereDot, backgroundColor: sphere.color }} />
+            <span style={{ ...styles.sphereName, color: sphere.accentLight }}>
+              {sphere.shortName}
+            </span>
+          </div>
+
+          {/* Assignee Badge */}
+          <div
+            style={{
+              ...styles.assigneeBadge,
+              borderColor: `${assignee.color}50`,
+              backgroundColor: `${assignee.color}15`,
+            }}
+            title={assigner ? `Assigned to ${assignee.name} by ${assigner.name}` : `Assigned to ${assignee.name}`}
+          >
+            <span style={styles.assigneeEmoji}>{assignee.avatar}</span>
+            <span style={{ ...styles.assigneeText, color: assignee.color }}>
+              {assignee.name}
+            </span>
+            {assigner && assigner.id !== assignee.id && (
+              <span style={styles.assignerByText} title={`Assigned by ${assigner.name}`}>
+                by {assigner.avatar}
+              </span>
+            )}
+          </div>
+
+          {/* Quest Type Tag */}
+          {task.frequency && (
+            <span style={styles.typeBadge}>
+              {task.frequency === "Daily"
+                ? "⚡ Daily"
+                : task.frequency === "Weekly"
+                ? "🏆 Weekly"
+                : task.frequency === "Routine"
+                ? "🔄 Routine"
+                : "🎯 Mission"}
+            </span>
+          )}
         </div>
 
         <div style={styles.topRightActions}>
           <span style={styles.xpBadge}>+{task.xp || 25} XP</span>
-          <button
-            style={styles.deleteBtn}
-            onClick={() => deleteTask(task.id)}
-            title="Delete Quest"
-          >
-            <Trash2 size={13} />
-          </button>
+          {canManageTasks && (
+            <button
+              style={styles.deleteBtn}
+              onClick={() => deleteTask(task.id)}
+              title="Delete Quest (Supervisor Only)"
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -242,6 +291,45 @@ const styles = {
     alignItems: "center",
     marginBottom: "10px",
     flexShrink: 0,
+    gap: "6px",
+  },
+  topLeftPills: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    flexWrap: "wrap",
+    minWidth: 0,
+  },
+  assigneeBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+    padding: "2px 7px",
+    borderRadius: "6px",
+    border: "1px solid",
+  },
+  assigneeEmoji: {
+    fontSize: "0.74rem",
+    lineHeight: 1,
+  },
+  assigneeText: {
+    fontSize: "0.68rem",
+    fontWeight: 800,
+    letterSpacing: "0.02em",
+  },
+  assignerByText: {
+    fontSize: "0.6rem",
+    color: "#94a3b8",
+    marginLeft: "2px",
+  },
+  typeBadge: {
+    fontSize: "0.64rem",
+    fontWeight: 700,
+    padding: "2px 6px",
+    borderRadius: "5px",
+    backgroundColor: "rgba(255, 255, 255, 0.06)",
+    color: "#cbd5e1",
+    border: "1px solid rgba(255, 255, 255, 0.08)",
   },
   spherePill: {
     display: "flex",
