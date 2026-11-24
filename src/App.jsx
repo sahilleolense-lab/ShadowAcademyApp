@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 
 import Navbar from "./components/layout/Navbar";
@@ -10,6 +10,7 @@ import AiScannerModal from "./components/ai/AiScannerModal";
 import VoiceAssistantModal from "./components/voice/VoiceAssistantModal";
 import NewTaskModal from "./components/common/NewTaskModal";
 
+import Home from "./pages/Home";
 import Physical from "./pages/Physical";
 import Environmental from "./pages/Environmental";
 import Family from "./pages/Family";
@@ -36,14 +37,14 @@ function MainAppShell() {
 
       {/* Main 2-Column Life OS Body: Transposed Left Sidebar + Main Content Workspace */}
       <div style={styles.cockpitBody}>
-        {/* Left Sidebar: 8 Sphere Modules going Top to Bottom */}
+        {/* Left Sidebar: 9 Sphere Modules going Top to Bottom */}
         <Sidebar />
 
         {/* Right Workspace: Module Content */}
         <main style={styles.mainContainer}>
           <Routes>
-            {/* Master Cockpit eliminated: Root redirects to 1. Physical / Health Energy */}
-            <Route path="/" element={<Navigate to="/physical" replace />} />
+            {/* Master Cockpit with Meditating Celestial Meridian */}
+            <Route path="/" element={<Home />} />
             <Route path="/physical" element={<Physical />} />
             <Route path="/environmental" element={<Environmental />} />
             <Route path="/family" element={<Family />} />

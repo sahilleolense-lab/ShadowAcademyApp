@@ -48,7 +48,7 @@ export default function Sidebar() {
           <Layers size={15} color="#94a3b8" />
           <span style={styles.headerTitle}>SPHERE MODULES</span>
         </div>
-        <span style={styles.tabsBadge}>8 SPHERES</span>
+        <span style={styles.tabsBadge}>9 MODULES</span>
       </div>
 
       {/* Prominent + New Task Action for Supervisors (Sahil & Gloria) */}
@@ -70,12 +70,48 @@ export default function Sidebar() {
 
       {/* Modules List: Top to Bottom Transposed Navigation with Interactive Hover Glows */}
       <nav style={styles.navList}>
-        {/* 1 to 7. The 7 Energy Spheres (Master Cockpit eliminated, Health/Physical is #1) */}
+        {/* 1. Dashboard / Master Cockpit (Celestial Meridian) */}
+        {(() => {
+          const isActive = location.pathname === "/";
+          return (
+            <Link
+              to="/"
+              className={`cockpit-nav-item ${isActive ? "cockpit-nav-item-active" : ""}`}
+              style={{
+                "--nav-glow-color": "#00f0ff",
+                "--nav-glow-border": "rgba(0, 240, 255, 0.4)",
+                "--nav-glow-shadow": "rgba(0, 240, 255, 0.3)",
+                ...(isActive ? styles.navItemActiveCockpit : {}),
+              }}
+              onClick={() => sound.playClick()}
+              title="Master Cockpit Overview"
+            >
+              <div style={styles.itemLeft}>
+                <Activity
+                  size={15}
+                  color={isActive ? "#ffffff" : "#94a3b8"}
+                  style={{ flexShrink: 0 }}
+                />
+                <span style={styles.itemText}>1. Master Cockpit</span>
+              </div>
+              <span
+                style={{
+                  ...styles.statusBadge,
+                  ...(isActive ? styles.statusBadgeActive : {}),
+                }}
+              >
+                Overview
+              </span>
+            </Link>
+          );
+        })()}
+
+        {/* 2 to 8. The 7 Energy Spheres */}
         {SPHERE_LIST.map((sphere, index) => {
           const isActive = location.pathname === sphere.path;
           const status = dailyScoreData.spheresStatus[sphere.id];
           const IconComp = SPHERE_ICONS[sphere.id] || Sparkles;
-          const itemNumber = index + 1;
+          const itemNumber = index + 2;
 
           return (
             <Link
@@ -132,7 +168,7 @@ export default function Sidebar() {
           );
         })}
 
-        {/* 8. Groceries & Pantry Module */}
+        {/* 9. Groceries & Pantry Module */}
         {(() => {
           const isActive = location.pathname === "/groceries";
           return (
@@ -161,7 +197,7 @@ export default function Sidebar() {
                   color={isActive ? "#ffffff" : "#10b981"}
                   style={{ flexShrink: 0 }}
                 />
-                <span style={styles.itemText}>8. Groceries & Pantry</span>
+                <span style={styles.itemText}>9. Groceries & Pantry</span>
               </div>
 
               {pendingGroceryCount > 0 ? (
@@ -260,6 +296,12 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: "5px",
+  },
+  navItemActiveCockpit: {
+    background: "linear-gradient(135deg, rgba(0, 240, 255, 0.25) 0%, rgba(15, 23, 42, 0.95) 100%)",
+    borderColor: "#00f0ff",
+    color: "#ffffff",
+    boxShadow: "0 4px 18px rgba(0, 240, 255, 0.35)",
   },
   newQuestSidebarBtn: {
     display: "flex",

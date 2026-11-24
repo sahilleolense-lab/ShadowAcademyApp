@@ -6,7 +6,7 @@ import TaskSquareCard from "../common/TaskSquareCard";
 import { Layers } from "lucide-react";
 
 export default function DailyFlowList({ onOpenAddModal }) {
-  const { todayTasks } = useApp();
+  const { todayTasks, canManageTasks, openNewTaskModal } = useApp();
   const [activeFilter, setActiveFilter] = useState("all");
 
   const filteredTasks = todayTasks.filter((task) => {
@@ -66,15 +66,17 @@ export default function DailyFlowList({ onOpenAddModal }) {
       {filteredTasks.length === 0 ? (
         <div style={styles.emptyState}>
           <p style={styles.emptyText}>No quests found for this sphere filter today.</p>
-          <button
-            style={styles.addBtn}
-            onClick={() => {
-              sound.playClick();
-              if (onOpenAddModal) onOpenAddModal();
-            }}
-          >
-            + Create New Quest
-          </button>
+          {canManageTasks && (
+            <button
+              style={styles.addBtn}
+              onClick={() => {
+                sound.playClick();
+                openNewTaskModal("physical", "charlee");
+              }}
+            >
+              + Create New Quest
+            </button>
+          )}
         </div>
       ) : (
         <div style={styles.taskGrid}>

@@ -1,22 +1,14 @@
-import React, { useState } from "react";
+import React from "react";
 import DailyScoreHero from "../components/home/DailyScoreHero";
 import CosmicOrrery from "../components/home/CosmicOrrery";
 import DailyFlowList from "../components/home/DailyFlowList";
-import AddQuestModal from "../components/common/AddQuestModal";
 
 export default function Home() {
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-
   return (
     <div style={styles.page}>
-      <DailyScoreHero onOpenAddModal={() => setIsAddModalOpen(true)} />
+      <DailyScoreHero />
       <CosmicOrrery />
-      <DailyFlowList onOpenAddModal={() => setIsAddModalOpen(true)} />
-
-      <AddQuestModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-      />
+      <DailyFlowList />
     </div>
   );
 }

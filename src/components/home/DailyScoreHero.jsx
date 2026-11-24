@@ -18,6 +18,8 @@ export default function DailyScoreHero({ onOpenAddModal }) {
     dailyScoreData,
     setIsScannerOpen,
     setIsVoiceOpen,
+    canManageTasks,
+    openNewTaskModal,
   } = useApp();
 
   const xpProgress = (currentUser.totalXp % 300) / 3; // percentage to next level (300 XP per level)
@@ -140,16 +142,19 @@ export default function DailyScoreHero({ onOpenAddModal }) {
               <span>AI Scan</span>
             </button>
 
-            <button
-              style={styles.actionBtnAdd}
-              onClick={() => {
-                sound.playClick();
-                if (onOpenAddModal) onOpenAddModal();
-              }}
-            >
-              <Plus size={16} />
-              <span>New Quest</span>
-            </button>
+            {canManageTasks && (
+              <button
+                style={styles.actionBtnAdd}
+                onClick={() => {
+                  sound.playClick();
+                  openNewTaskModal("physical", "charlee");
+                }}
+                title="Assign Family Quest"
+              >
+                <Plus size={16} />
+                <span>+ New Task</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

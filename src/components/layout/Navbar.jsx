@@ -38,7 +38,7 @@ export default function Navbar() {
   return (
     <header className="cockpit-bar-1">
       {/* Left: Brand Identity (Shadow Academy Logo + Version Tag) */}
-      <Link to="/physical" style={styles.logoLink} onClick={() => sound.playClick()}>
+      <Link to="/" style={styles.logoLink} onClick={() => sound.playClick()}>
         <div style={styles.logoOrb}>
           <Sparkles size={17} color="#00f0ff" />
         </div>
@@ -48,7 +48,7 @@ export default function Navbar() {
             <span style={styles.versionBadge}>LIFE OS V2.0</span>
           </div>
           <span style={styles.logoSubtitle}>
-            LIFE OS • COGNITIVE, HEALTH & FINANCIAL SOVEREIGNTY
+            LIFE OS • COGNITIVE SOVEREIGNTY & QUANTUM COCKPIT
           </span>
         </div>
       </Link>
@@ -114,7 +114,7 @@ export default function Navbar() {
 
         {/* Daily Life Score Badge */}
         <Link
-          to="/physical"
+          to="/"
           className="score-badge-hud"
           style={styles.scoreBadge}
           title={`Daily Score: ${dailyScoreData.score}% (${dailyScoreData.rank})`}
