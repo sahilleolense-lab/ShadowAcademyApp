@@ -144,7 +144,7 @@ export default function Academic() {
         <div style={styles.vaultCard}>
           <div style={styles.vaultHeader}>
             <span style={styles.vaultTitle}>Knowledge Codex & Active Papers</span>
-            <Bookmark size={16} color="#3b82f6" />
+            <Bookmark size={16} color="#1060e0" />
           </div>
 
           <div style={styles.bookList}>
