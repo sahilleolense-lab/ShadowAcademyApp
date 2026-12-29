@@ -1,5 +1,10 @@
 # 🌌 Shadow Academy Life OS
 
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Docker](https://img.shields.io/badge/Docker-Nginx-2496ED?logo=docker&logoColor=white)](./Dockerfile)
+[![AI Vision](https://img.shields.io/badge/AI-Multimodal_Scanner-8B5CF6)](./README.md)
+
 > **A Next-Generation Cognitive, Biological & Financial Sovereignty Engine**  
 > Built with modern React 19, Vite, Lucide Icons, Canvas Confetti, Web Audio Synthesizer, Web Speech API, and Multimodal AI Vision.
 
@@ -85,7 +90,7 @@ Accessible anywhere via the **AI Scanner** button in the command header. Support
 ### Installation
 ```bash
 # Clone the repository
-git clone https://github.com/guyabear55-beep/ShadowAcademyApp.git
+git clone https://github.com/sahilleolense-lab/ShadowAcademyApp.git
 cd ShadowAcademyApp
 
 # Install dependencies
